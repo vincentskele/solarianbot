@@ -111,7 +111,7 @@ module.exports = {
         if (count === 0) continue;
         fields.push({
           name: item.label,
-          value: `Amount: ${count}`,
+          value: `${count}`,
           inline: true,
         });
       }
@@ -119,7 +119,7 @@ module.exports = {
       if (unknownCount > 0) {
         fields.push({
           name: 'Unknown Title',
-          value: `Amount: ${unknownCount}`,
+          value: `${unknownCount}`,
           inline: true,
         });
       }
