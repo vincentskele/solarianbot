@@ -10,6 +10,8 @@ Currently implemented:
 - Responds to `view <MINT #>` with the Solarian's GIF and metadata.
 - Responds to `randomattibute` with a random attribute and an example of a Solarian with the attribute.
 - Responds to `rank <rank #>` to display info about a particularly ranked Solarian.
+- Responds to `/floor` with the lowest-priced active Solarian listing. The optional
+  `trait` field autocompletes Titles first, followed by traits grouped by category.
 
 ## Getting Started
 
@@ -39,4 +41,9 @@ Currently implemented:
 4. **Run the bot**:
    ```bash
    npm start
+   ```
+
+5. **Register slash commands after adding or changing a command**:
+   ```bash
+   npm run deploy-commands
    ```

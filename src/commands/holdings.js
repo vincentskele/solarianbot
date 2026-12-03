@@ -1,6 +1,7 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const fs = require('fs');
 const path = require('path');
+const { getTitle, normalizeTitle } = require('../lib/solarian-titles');
 
 const holdersFilePath = path.resolve(__dirname, '../../../robo-check/src/data/holders.json');
 
@@ -17,18 +18,6 @@ const TITLE_POWER = [
 ];
 
 const TITLE_LOOKUP = new Map(TITLE_POWER.map(item => [item.key, item]));
-
-const normalizeTitle = (value) => {
-  if (!value) return null;
-  return value.toString().trim().replace(/\s+/g, ' ').toUpperCase();
-};
-
-const getTokenTitle = (token) => {
-  const attrs = token?.metadata?.attributes;
-  if (!Array.isArray(attrs)) return null;
-  const titleAttr = attrs.find(attr => typeof attr?.trait_type === 'string' && attr.trait_type.toLowerCase() === 'title');
-  return titleAttr?.value || null;
-};
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -76,7 +65,7 @@ module.exports = {
       let unknownCount = 0;
 
       for (const token of tokens) {
-        const titleValue = getTokenTitle(token);
+        const titleValue = getTitle(token?.metadata?.attributes);
         const key = normalizeTitle(titleValue);
         if (!key) {
           unknownCount++;
