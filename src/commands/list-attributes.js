@@ -2,55 +2,62 @@ const fs = require('fs');
 const path = require('path');
 const { SlashCommandBuilder } = require('discord.js');
 
+const ATTRIBUTE_ORDER = [
+    'Antenna',
+    'Eyes',
+    'Feet',
+    'Hands',
+    'Head',
+    'Level',
+    'Luck',
+    'Mouth',
+    'Scene',
+    'Title',
+    'Torso',
+];
+
+const formatAttributeCounts = (mints) => {
+    const valuesByAttribute = new Map(
+        ATTRIBUTE_ORDER.map(attribute => [attribute, new Set()])
+    );
+
+    for (const mint of mints) {
+        for (const attribute of mint.Attributes || []) {
+            const values = valuesByAttribute.get(attribute.trait_type);
+            if (values && attribute.value !== undefined && attribute.value !== null) {
+                values.add(String(attribute.value));
+            }
+        }
+    }
+
+    return ATTRIBUTE_ORDER
+        .map(attribute => `**${attribute.toUpperCase()}** [${valuesByAttribute.get(attribute).size}]`)
+        .join('\n');
+};
+
 module.exports = {
     aliases: ['listattributes'],
-    // Slash command registration data
     data: new SlashCommandBuilder()
         .setName('attributes')
-        .setDescription('Lists all attributes from the attribute list'),
+        .setDescription('Lists all attribute categories and their counts'),
 
-    // Execution for both slash and prefix commands
     execute: async (interactionOrContext) => {
         try {
-            // Load the attribute list JSON file
-            const filePath = path.join(__dirname, '../data/attribute-list.json');
-            const attributes = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+            const filePath = path.join(__dirname, '../data/merged_mints.json');
+            const mints = JSON.parse(fs.readFileSync(filePath, 'utf8'));
 
-            if (attributes && typeof attributes === 'object') {
-                // Identify unique attribute lists to reduce repetition
-                const uniqueAttributes = {};
-                const categoriesByAttributes = {};
+            if (!Array.isArray(mints)) {
+                throw new TypeError('The mint data is malformed.');
+            }
 
-                for (const [category, items] of Object.entries(attributes)) {
-                    const itemsKey = items.join(', ');
-                    if (!uniqueAttributes[itemsKey]) {
-                        uniqueAttributes[itemsKey] = [];
-                    }
-                    uniqueAttributes[itemsKey].push(category);
-                }
-
-                // Build a cleaned-up message
-                let attributeMessage = '**Attributes List:**\n';
-                for (const [itemsKey, categories] of Object.entries(uniqueAttributes)) {
-                    attributeMessage += `**${categories.join(', ')}:** ${itemsKey}\n\n`;
-                }
-
-                // Reply based on command type
-                if (interactionOrContext.reply) {
-                    await interactionOrContext.reply(attributeMessage);
-                } else {
-                    await interactionOrContext.channel.send(attributeMessage);
-                }
+            const attributeMessage = formatAttributeCounts(mints);
+            if (interactionOrContext.reply) {
+                await interactionOrContext.reply(attributeMessage);
             } else {
-                const errorMessage = 'The attribute list is empty or malformed.';
-                if (interactionOrContext.reply) {
-                    await interactionOrContext.reply(errorMessage);
-                } else {
-                    await interactionOrContext.channel.send(errorMessage);
-                }
+                await interactionOrContext.channel.send(attributeMessage);
             }
         } catch (error) {
-            console.error('Error loading attribute list:', error);
+            console.error('Error loading attribute counts:', error);
             const errorMessage = 'An error occurred while retrieving the attribute list.';
             if (interactionOrContext.reply) {
                 await interactionOrContext.reply(errorMessage);
@@ -59,4 +66,6 @@ module.exports = {
             }
         }
     },
+
+    formatAttributeCounts,
 };

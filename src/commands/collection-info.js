@@ -1,4 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
+const path = require('node:path');
 const { catalog } = require('../lib/collection');
 const { graphicCard } = require('../lib/graphics');
 const { formatPrice, fetchTopSales } = require('../lib/marketplace');
@@ -8,6 +9,8 @@ const { getTitle } = require('../lib/solarian-titles');
 const first = catalog.mintNumberIndex.get(1);
 const firstMint = new Date(first.Created);
 const project = 'https://www.solarians.click/';
+const solariansImage = path.join(__dirname, '../assets/solarians.png');
+const mintDateImage = path.join(__dirname, '../assets/mintdate.png');
 const titles = Object.keys(TITLE_POWER);
 const titleCounts = new Map(titles.map(title => [title, 0]));
 for (const row of catalog.rows) {
@@ -59,14 +62,9 @@ async function card(context, title, lines, options) {
 }
 
 module.exports = [
-    command('solarians', 'Shows milestones from Solarians and RoboDAO', context => card(context, 'Solarians Milestones', [
-        'April 2021   ·   Pioneered on-chain generative and animated NFTs on Solana.',
-        'July 2021     ·   Migrated early to the Metaplex standard.',
-        'Oct 2021      ·   Formed RoboDAO with over 5,000 SOL in initial funding.',
-        'May 2022    ·   Released the Quantum Entangler and GIF Generator.',
-        'Q3 2024      ·   Launched on-chain voting weighted by title.',
-        'Q1 2025      ·   Completed the 3D Solarians collection.',
-    ], { url: project + 'roadmap', footer: 'Selected milestones · Solarians Roadmap' })),
+    command('solarians', 'Shows milestones from Solarians and RoboDAO', context => context.reply({
+        files: [{ attachment: solariansImage, name: 'solarians.png' }],
+    })),
 
     command('mintinfo', 'Shows the first Solarian mint and collection details', context => card(context, 'Solarian Mint', [
         'First mint   ·   7 April 2021 at 13:56 UTC',
@@ -75,9 +73,10 @@ module.exports = [
         '1,800 robot parts generated from the mint hash',
     ], { url: project, footer: 'Solarian mint metadata and the Solarians FAQ' })),
 
-    command('mintdate', 'Shows the first mint date and time elapsed', context => context.reply(
-        'First Solarian mint: <t:' + Math.floor(firstMint.getTime() / 1000) + ':F>' +
-        '\nElapsed: **' + mintAge(new Date()) + '**')),
+    command('mintdate', 'Shows the first mint date and time elapsed', context => context.reply({
+        content: mintAge(new Date()),
+        files: [{ attachment: mintDateImage, name: 'mintdate.png' }],
+    })),
 
     command('topsales', 'Shows the five highest-priced sales in recent Magic Eden activity', async context => {
         if (context.deferReply) await context.deferReply();

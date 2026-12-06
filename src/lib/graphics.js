@@ -15,11 +15,17 @@ async function render(args, cwd) {
     return stdout;
 }
 
-async function renderGrid(images) {
-    const columns = Math.min(4, Math.ceil(Math.sqrt(images.length)));
+async function renderGrid(images, options = {}) {
+    if (!images.length) throw new Error('Cannot render an empty image grid');
+    const columns = Math.min(images.length, options.columns || Math.ceil(Math.sqrt(images.length)));
     const rows = Math.ceil(images.length / columns);
-    const step = 180;
-    const size = 168;
+    const size = options.tileSize || 168;
+    const gap = options.gap ?? 12;
+    const padding = options.padding ?? 6;
+    const frame = options.frame ?? 0;
+    const step = size + gap;
+    const width = padding * 2 + columns * size + (columns - 1) * gap;
+    const height = padding * 2 + rows * size + (rows - 1) * gap;
     const inputs = images.flatMap(image => image
         ? ['-threads', '1', '-i', image]
         : ['-f', 'lavfi', '-i', 'color=c=0x29303a:s=' + size + 'x' + size]);
@@ -29,13 +35,17 @@ async function renderGrid(images) {
     const background = images.length + ':v';
     let previous = background;
     for (let i = 0; i < images.length; i++) {
-        const x = 6 + i % columns * step;
-        const y = 6 + Math.floor(i / columns) * step;
+        const x = padding + i % columns * step;
+        const y = padding + Math.floor(i / columns) * step;
         tiles.push('[' + previous + '][t' + i + ']overlay=' + x + ':' + y + ':shortest=1[g' + i + ']');
         previous = 'g' + i;
     }
+    if (frame) {
+        tiles.push('[' + previous + ']drawbox=x=0:y=0:w=iw:h=ih:color=0xef9147:t=' + frame + '[framed]');
+        previous = 'framed';
+    }
     return render([
-        ...inputs, '-f', 'lavfi', '-i', 'color=c=0x141821:s=' + columns * step + 'x' + rows * step,
+        ...inputs, '-f', 'lavfi', '-i', 'color=c=0x141821:s=' + width + 'x' + height,
         '-filter_complex', tiles.join(';'), '-map', '[' + previous + ']',
     ]);
 }

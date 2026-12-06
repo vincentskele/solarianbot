@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('node:path');
 const { loadCommands, resolvePrefix } = require('../src/lib/commands');
 const { fetchTopSales } = require('../src/lib/marketplace');
 
@@ -27,6 +28,31 @@ test('the command sheet names register and route to the correct handlers', () =>
         assert.equal(resolved.command, commands.get(name), phrase);
         assert.deepEqual(resolved.args, args);
     }
+});
+
+test('/solarians replies with the collection image and no text', async () => {
+    const command = loadCommands().get('solarians');
+    let payload;
+    await command.execute({ reply: value => { payload = value; } });
+
+    assert.deepEqual(payload, {
+        files: [{
+            attachment: path.join(__dirname, '../src/assets/solarians.png'),
+            name: 'solarians.png',
+        }],
+    });
+});
+
+test('/mintdate replies with its image and only the elapsed time', async () => {
+    const command = loadCommands().get('mintdate');
+    let payload;
+    await command.execute({ reply: value => { payload = value; } });
+
+    assert.match(payload.content, /^\d+ years?, \d+ months?, \d+ days?, \d+ hours?$/);
+    assert.deepEqual(payload.files, [{
+        attachment: path.join(__dirname, '../src/assets/mintdate.png'),
+        name: 'mintdate.png',
+    }]);
 });
 
 test('top sales filters out listings, deduplicates purchases, and returns the five highest prices', async () => {

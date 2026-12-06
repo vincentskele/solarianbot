@@ -6,7 +6,10 @@ const { formatTrait, getAutocompleteChoices, resolveTrait } = require('../lib/tr
 const { renderGrid } = require('../lib/graphics');
 const { paginate } = require('../lib/paginate');
 
-const PAGE_SIZE = 16;
+// Keep the gallery dense enough to feel like a collection wall while leaving
+// headroom under Discord's attachment and embed limits.
+const PAGE_SIZE = 96;
+const GALLERY_COLUMNS = 12;
 const WALLET = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 async function showCollection(context, { target, filter, wallet }) {
@@ -45,7 +48,13 @@ async function showCollection(context, { target, filter, wallet }) {
                 '\n' + mintNumbers.join(' · '))
             .setFooter({ text: 'Page ' + (current + 1) + ' of ' + pages + ' · Robo Check' });
         try {
-            const attachment = await renderGrid(pageTokens.map(token => imageFor(token.row)));
+            const attachment = await renderGrid(pageTokens.map(token => imageFor(token.row)), {
+                columns: GALLERY_COLUMNS,
+                tileSize: 104,
+                gap: 3,
+                padding: 14,
+                frame: 3,
+            });
             embed.setImage('attachment://solarians.png');
             return { embeds: [embed], files: [{ attachment, name: 'solarians.png' }] };
         } catch (error) {
