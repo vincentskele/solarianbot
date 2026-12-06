@@ -3,6 +3,7 @@ const { imageFor, readHolders, traits, uniqueTokens } = require('../lib/collecti
 const { formatTrait, getAutocompleteChoices, resolveTrait } = require('../lib/trait-catalog');
 const { renderGifGrid, renderProfileGrid } = require('../lib/graphics');
 const { paginate } = require('../lib/paginate');
+const { fetchVoltProfile } = require('../lib/volt-profile');
 
 const GALLERY_COLUMNS = 12;
 const PAGE_SIZE = GALLERY_COLUMNS * 8;
@@ -17,13 +18,15 @@ async function showCollection(context, { target, filter, wallet, profile = false
     const reply = payload => context.deferred ? context.editReply(payload) : context.reply(payload);
     let holders;
     try {
-        holders = await readHolders();
+        holders = profile ? [await fetchVoltProfile(target.id)] : await readHolders();
     } catch (error) {
-        console.error('Could not read showcase holdings:', error);
-        return reply('Robo Check holdings are unavailable right now.');
+        console.error('Could not read showcase holdings:', error.message);
+        return reply(profile
+            ? 'This Volt profile is unavailable right now.'
+            : 'Robo Check holdings are unavailable right now.');
     }
 
-    const matching = holders.filter(holder => wallet
+    const matching = profile ? holders : holders.filter(holder => wallet
         ? [holder.walletAddress, holder.primaryWalletAddress, ...(holder.wallets || [])
             .map(entry => entry?.walletAddress || entry)].includes(wallet)
         : String(holder.discordId) === target.id);
@@ -33,9 +36,11 @@ async function showCollection(context, { target, filter, wallet, profile = false
     if (!matching.length) return reply('No Solarians were found for this account in Robo Check.');
     if (!tokens.length) return reply(trait
         ? 'This collection has no Solarians with ' + formatTrait(trait) + '.'
-        : 'No Solarians were found for this account in Robo Check.');
+        : profile
+            ? 'No Solarians were found on this Volt profile.'
+            : 'No Solarians were found for this account in Robo Check.');
 
-    tokens.sort((a, b) => (a.row?.MintNumber ?? Infinity) - (b.row?.MintNumber ?? Infinity));
+    if (!profile) tokens.sort((a, b) => (a.row?.MintNumber ?? Infinity) - (b.row?.MintNumber ?? Infinity));
     const images = tokens.flatMap(({ row }) => {
         const attachment = imageFor(row);
         return attachment ? [{ attachment, name: 'solarian-' + row.MintNumber + '.gif' }] : [];

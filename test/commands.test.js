@@ -31,8 +31,26 @@ test('the command sheet names register and route to the correct handlers', () =>
     }
 });
 
-test('/solarians reports when the requesting account has no holdings', async t => {
-    t.mock.method(fs.promises, 'readFile', async () => '[]');
+test('/solarians loads the requesting account from Volt and reports an empty profile', async t => {
+    const originalSecret = process.env.VOLT_JWT_SECRET;
+    const originalUrl = process.env.VOLT_API_URL;
+    process.env.VOLT_JWT_SECRET = 'test-secret';
+    process.env.VOLT_API_URL = 'http://volt.test:3003';
+    t.after(() => {
+        if (originalSecret === undefined) delete process.env.VOLT_JWT_SECRET;
+        else process.env.VOLT_JWT_SECRET = originalSecret;
+        if (originalUrl === undefined) delete process.env.VOLT_API_URL;
+        else process.env.VOLT_API_URL = originalUrl;
+    });
+    let requestedUrl;
+    t.mock.method(globalThis, 'fetch', async (url, options) => {
+        requestedUrl = url;
+        assert.match(options.headers.Authorization, /^Bearer [^.]+\.[^.]+\.[^.]+$/);
+        return {
+            ok: true,
+            json: async () => ({ discordId: '123456789012345678', tokens: [] }),
+        };
+    });
     const command = loadCommands().get('solarians');
     let payload;
     await command.execute({
@@ -40,7 +58,8 @@ test('/solarians reports when the requesting account has no holdings', async t =
         reply: value => { payload = value; },
     });
 
-    assert.equal(payload, 'No Solarians were found for this account in Robo Check.');
+    assert.equal(String(requestedUrl), 'http://volt.test:3003/api/holder/123456789012345678');
+    assert.equal(payload, 'No Solarians were found on this Volt profile.');
 });
 
 test('/mintdate replies with its image and only the elapsed time', async () => {
