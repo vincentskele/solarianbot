@@ -4,13 +4,13 @@ SolarianBot is a Discord bot for RoboDAO and the Solarians NFT collection. Use s
 
 ## Features
 
-- Collection history and lore use `/solarians`, `/mintinfo`, `/mintdate`, `/titles`,
+- Collection history and lore use `/mintinfo`, `/mintdate`, `/titles`,
   `/solariaprime`, and each of the nine title names, including `/squadleader`.
 - Look up a robot with `/solarian`, `/rank`, `/solariangif`, or `/randomsolarian`.
   Prefix examples include `!solarian1234`, `!rank1234`, and `!solarian1234gif`.
-- Browse holdings in animated GIF grids with `/mysolarians` (optionally filtered by
-  attribute) or `/solariansof` (pick a Discord member). Use `/countsolarians`
-  for counts.
+- Generate a Volt-style PNG of your holdings with `/solarians` or pick a member
+  with `/solariansof`. Browse animated GIF grids with `/mysolarians` (optionally
+  filtered by attribute). Use `/countsolarians` for counts.
 - `/leaderboardholders`, `/leaderboardattributes`, `/leaderboard`, and `/prime`
   rank Discord accounts in the Robo Check holdings snapshot.
 - `/floor` and `/cheapest` list up to ten active offers. `/missingtitles` shows the

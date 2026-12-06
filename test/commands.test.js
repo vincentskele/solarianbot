@@ -31,17 +31,16 @@ test('the command sheet names register and route to the correct handlers', () =>
     }
 });
 
-test('/solarians replies with the collection image and no text', async () => {
+test('/solarians reports when the requesting account has no holdings', async t => {
+    t.mock.method(fs.promises, 'readFile', async () => '[]');
     const command = loadCommands().get('solarians');
     let payload;
-    await command.execute({ reply: value => { payload = value; } });
-
-    assert.deepEqual(payload, {
-        files: [{
-            attachment: path.join(__dirname, '../src/assets/solarians.png'),
-            name: 'solarians.png',
-        }],
+    await command.execute({
+        user: { id: '123456789012345678' },
+        reply: value => { payload = value; },
     });
+
+    assert.equal(payload, 'No Solarians were found for this account in Robo Check.');
 });
 
 test('/mintdate replies with its image and only the elapsed time', async () => {

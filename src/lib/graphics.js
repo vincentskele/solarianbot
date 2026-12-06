@@ -15,26 +15,41 @@ async function render(args, cwd) {
     return stdout;
 }
 
-async function renderGifGrid(images, columns) {
-    if (!images.length) throw new Error('Cannot render an empty image grid');
-    if (images.length === 1) return fs.readFile(images[0]);
-
-    const tileSize = 72;
-    const step = tileSize + 2;
-    const background = '0x29303a';
+function gridFilters(images, columns, tileSize, gap, background) {
+    const step = tileSize + gap;
     const inputs = images.flatMap(image => ['-threads', '1', '-ignore_loop', '1', '-i', image]);
     const labels = images.map((_, index) => '[tile' + index + ']');
     const tiles = labels.map((label, index) => '[' + index + ':v]scale=' + tileSize + ':' + tileSize +
         ':force_original_aspect_ratio=decrease:flags=neighbor,pad=' + tileSize + ':' + tileSize +
         ':(ow-iw)/2:(oh-ih)/2:color=' + background + ',setsar=1' + label);
     const layout = images.map((_, index) => (index % columns) * step + '_' + Math.floor(index / columns) * step);
-    const filters = [
-        ...tiles,
-        labels.join('') + 'xstack=inputs=' + images.length + ':layout=' + layout.join('|') + ':fill=' + background + '[grid]',
+    const stack = images.length === 1 ? labels[0] + 'null'
+        : labels.join('') + 'xstack=inputs=' + images.length + ':layout=' + layout.join('|') + ':fill=' + background;
+    return { inputs, filters: [...tiles, stack + '[grid]'] };
+}
+
+async function renderProfileGrid(images) {
+    const columns = Math.min(images.length, Math.ceil(Math.sqrt(images.length * (16 / 9))));
+    const tileSize = Math.min(160, Math.floor(2048 / columns));
+    const gap = Math.max(1, Math.round(tileSize * 0.0125));
+    const background = '0x242a3d';
+    const { inputs, filters } = gridFilters(images, columns, tileSize, gap, background);
+    const width = columns * (tileSize + gap) + gap;
+    const height = Math.ceil(images.length / columns) * (tileSize + gap) + gap;
+    filters.push('[grid]pad=' + width + ':' + height + ':' + gap + ':' + gap + ':color=' + background + '[profile]');
+    return render([...inputs, '-filter_complex', filters.join(';'), '-map', '[profile]']);
+}
+
+async function renderGifGrid(images, columns) {
+    if (!images.length) throw new Error('Cannot render an empty image grid');
+    if (images.length === 1) return fs.readFile(images[0]);
+
+    const { inputs, filters } = gridFilters(images, columns, 72, 2, '0x29303a');
+    filters.push(
         '[grid]split[frames][colors]',
         '[colors]palettegen=reserve_transparent=0[palette]',
         '[frames][palette]paletteuse=dither=bayer[gif]',
-    ];
+    );
     const { stdout } = await run('ffmpeg', [
         '-hide_banner', '-loglevel', 'error', '-filter_complex_threads', '1',
         ...inputs, '-filter_complex', filters.join(';'), '-map', '[gif]',
@@ -75,4 +90,4 @@ async function graphicCard(title, lines, { description, footer, url } = {}) {
     }
 }
 
-module.exports = { graphicCard, renderGifGrid };
+module.exports = { graphicCard, renderGifGrid, renderProfileGrid };

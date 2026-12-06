@@ -9,7 +9,6 @@ const { getTitle } = require('../lib/solarian-titles');
 const first = catalog.mintNumberIndex.get(1);
 const firstMint = new Date(first.Created);
 const project = 'https://www.solarians.click/';
-const solariansImage = path.join(__dirname, '../assets/solarians.png');
 const mintDateImage = path.join(__dirname, '../assets/mintdate.png');
 const titlesImage = path.join(__dirname, '../assets/titles.png');
 const titles = Object.keys(TITLE_POWER);
@@ -63,10 +62,6 @@ async function card(context, title, lines, options) {
 }
 
 module.exports = [
-    command('solarians', 'Shows milestones from Solarians and RoboDAO', context => context.reply({
-        files: [{ attachment: solariansImage, name: 'solarians.png' }],
-    })),
-
     command('mintinfo', 'Shows the first Solarian mint and collection details', context => card(context, 'Solarian Mint', [
         'First mint   ·   7 April 2021 at 13:56 UTC',
         '#1   ·   ' + first.Name,
