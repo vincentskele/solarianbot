@@ -13,9 +13,8 @@ function imageFor(row) {
     return key ? path.join(imageDirectory, key + '.gif') : null;
 }
 
-async function readHolders() {
-    const filename = process.env.ROBO_CHECK_HOLDERS_PATH ||
-        path.resolve(__dirname, '../../../robo-check/src/data/holders.json');
+async function readHolders(filename = process.env.ROBO_CHECK_HOLDERS_PATH ||
+    path.resolve(__dirname, '../../../robo-check/src/data/holders.json')) {
     const holders = JSON.parse(await fs.promises.readFile(filename, 'utf8'));
     if (!Array.isArray(holders)) throw new Error('Invalid Robo Check holdings snapshot');
     return holders;

@@ -2,6 +2,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const dotenv = require('dotenv');
+const { readHolders } = require('./collection');
 
 function readVoltConfig() {
     const filename = process.env.VOLT_ENV_PATH || path.resolve(__dirname, '../../../volt1/.env');
@@ -31,16 +32,36 @@ async function fetchVoltProfile(discordId, { fetchImpl = globalThis.fetch } = {}
 
     const config = readVoltConfig();
     const secret = process.env.VOLT_JWT_SECRET || config.JWT_SECRET;
-    if (!secret) throw new Error('Volt JWT secret is not configured');
-    const apiUrl = process.env.VOLT_API_URL || `http://127.0.0.1:${config.SERVER_PORT || 3003}`;
+    const configuredUrl = process.env.VOLT_API_URL;
+    const apiUrl = configuredUrl || `http://127.0.0.1:${config.SERVER_PORT || 3003}`;
     const url = new URL(`/api/holder/${encodeURIComponent(discordId)}`, apiUrl);
-    const response = await fetchImpl(url, {
-        headers: { Authorization: `Bearer ${createVoltToken(discordId, secret)}` },
-        signal: AbortSignal.timeout(8000),
-    });
+    const emptyProfile = { discordId: String(discordId), tokens: [] };
+    const readLocalProfile = async () => {
+        const holders = await readHolders(config.ROBO_CHECK_HOLDERS_PATH || undefined);
+        return holders.find(holder => String(holder?.discordId) === emptyProfile.discordId) || emptyProfile;
+    };
+
+    if (!secret) {
+        if (!configuredUrl) return readLocalProfile();
+        throw new Error('Volt JWT secret is not configured');
+    }
+
+    let response;
+    try {
+        response = await fetchImpl(url, {
+            headers: { Authorization: `Bearer ${createVoltToken(discordId, secret)}` },
+            redirect: 'error',
+            signal: AbortSignal.timeout(8000),
+        });
+    } catch (error) {
+        if (!configuredUrl && (error.cause?.code === 'ECONNREFUSED' || error.name === 'TimeoutError')) {
+            return readLocalProfile();
+        }
+        throw error;
+    }
     if (!response.ok) throw new Error(`Volt profile returned HTTP ${response.status}`);
     const profile = await response.json();
-    if (!profile || !Array.isArray(profile.tokens)) return { discordId: String(discordId), tokens: [] };
+    if (!profile || !Array.isArray(profile.tokens)) return emptyProfile;
     return profile;
 }
 

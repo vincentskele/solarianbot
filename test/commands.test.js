@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { loadCommands, resolvePrefix } = require('../src/lib/commands');
 const { fetchTopSales } = require('../src/lib/marketplace');
+const { fetchVoltProfile } = require('../src/lib/volt-profile');
 
 test('the command sheet names register and route to the correct handlers', () => {
     const commands = loadCommands();
@@ -60,6 +61,36 @@ test('/solarians loads the requesting account from Volt and reports an empty pro
 
     assert.equal(String(requestedUrl), 'http://volt.test:3003/api/holder/123456789012345678');
     assert.equal(payload, 'No Solarians were found on this Volt profile.');
+});
+
+test('Volt profile lookup uses its local snapshot when the default API refuses the connection', async t => {
+    const configPath = '/test/volt/.env';
+    const snapshotPath = '/test/volt/holders.json';
+    t.mock.method(fs, 'readFileSync', (filename) => {
+        assert.equal(filename, configPath);
+        return Buffer.from(`JWT_SECRET=test-secret\nROBO_CHECK_HOLDERS_PATH=${snapshotPath}\n`);
+    });
+    const originalConfigPath = process.env.VOLT_ENV_PATH;
+    const originalUrl = process.env.VOLT_API_URL;
+    process.env.VOLT_ENV_PATH = configPath;
+    delete process.env.VOLT_API_URL;
+    t.after(() => {
+        if (originalConfigPath === undefined) delete process.env.VOLT_ENV_PATH;
+        else process.env.VOLT_ENV_PATH = originalConfigPath;
+        if (originalUrl !== undefined) process.env.VOLT_API_URL = originalUrl;
+    });
+    const holder = { discordId: '123456789012345678', tokens: [{ mint: 'test-mint' }] };
+    t.mock.method(fs.promises, 'readFile', async filename => {
+        assert.equal(filename, snapshotPath);
+        return JSON.stringify([{ discordId: '987654321098765432', tokens: [] }, holder]);
+    });
+    const profile = await fetchVoltProfile(holder.discordId, {
+        async fetchImpl(url) {
+            assert.equal(url.origin, 'http://127.0.0.1:3003');
+            throw new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } });
+        },
+    });
+    assert.deepEqual(profile, holder);
 });
 
 test('/mintdate replies with its image and only the elapsed time', async () => {
