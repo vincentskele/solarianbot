@@ -7,7 +7,6 @@ const { fetchVoltProfile } = require('../lib/volt-profile');
 
 const GALLERY_COLUMNS = 12;
 const PAGE_SIZE = GALLERY_COLUMNS * 8;
-const PROFILE_PAGE_SIZE = 192;
 const GIFS_PER_FALLBACK_PAGE = 10;
 const WALLET = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
@@ -47,13 +46,22 @@ async function showCollection(context, { target, filter, wallet, profile = false
     });
     if (!images.length) return reply('No GIFs are available for these Solarians.');
 
-    const pageSize = profile ? PROFILE_PAGE_SIZE : PAGE_SIZE;
+    if (profile) {
+        let attachment;
+        try {
+            attachment = await renderProfileGrid(images.map(image => image.attachment));
+        } catch (error) {
+            console.error('Could not render Solarian profile PNG:', error.message);
+            return reply('I couldn’t create the PNG grid for this Volt profile.');
+        }
+        return reply({ files: [{ attachment, name: 'solarian-grid.png' }] });
+    }
+
     async function renderPage(current) {
-        const start = current * pageSize;
-        const paths = images.slice(start, start + pageSize).map(image => image.attachment);
-        const attachment = profile ? await renderProfileGrid(paths) : await renderGifGrid(paths, GALLERY_COLUMNS);
-        const name = profile ? 'solarian-grid.png' : 'solarians.gif';
-        return { files: [{ attachment, name }] };
+        const start = current * PAGE_SIZE;
+        const paths = images.slice(start, start + PAGE_SIZE).map(image => image.attachment);
+        const attachment = await renderGifGrid(paths, GALLERY_COLUMNS);
+        return { files: [{ attachment, name: 'solarians.gif' }] };
     }
 
     let firstPage;
@@ -69,7 +77,7 @@ async function showCollection(context, { target, filter, wallet, profile = false
         });
     }
 
-    return paginate(context, Math.ceil(images.length / pageSize),
+    return paginate(context, Math.ceil(images.length / PAGE_SIZE),
         current => current === 0 ? firstPage : renderPage(current));
 }
 

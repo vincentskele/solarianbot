@@ -4,6 +4,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { promisify } = require('node:util');
 const { EmbedBuilder } = require('discord.js');
+const sharp = require('sharp');
 
 const run = promisify(execFile);
 
@@ -29,15 +30,37 @@ function gridFilters(images, columns, tileSize, gap, background) {
 }
 
 async function renderProfileGrid(images) {
+    if (!images.length) throw new Error('Cannot render an empty image grid');
+
     const columns = Math.min(images.length, Math.ceil(Math.sqrt(images.length * (16 / 9))));
-    const tileSize = Math.min(160, Math.floor(2048 / columns));
+    const tileSize = Math.max(1, Math.min(160, Math.floor(2048 / columns) - 2));
     const gap = Math.max(1, Math.round(tileSize * 0.0125));
-    const background = '0x242a3d';
-    const { inputs, filters } = gridFilters(images, columns, tileSize, gap, background);
+    const background = '#242a3d';
     const width = columns * (tileSize + gap) + gap;
     const height = Math.ceil(images.length / columns) * (tileSize + gap) + gap;
-    filters.push('[grid]pad=' + width + ':' + height + ':' + gap + ':' + gap + ':color=' + background + '[profile]');
-    return render([...inputs, '-filter_complex', filters.join(';'), '-map', '[profile]']);
+    const tiles = [];
+    const batchSize = 8;
+    for (let start = 0; start < images.length; start += batchSize) {
+        const batch = await Promise.all(images.slice(start, start + batchSize).map(async (image, offset) => {
+            const index = start + offset;
+            const input = await sharp(image, { page: 0, pages: 1 })
+                .resize(tileSize, tileSize, { fit: 'contain', kernel: 'nearest', background })
+                .flatten({ background })
+                .png()
+                .toBuffer();
+            return {
+                input,
+                left: gap + (index % columns) * (tileSize + gap),
+                top: gap + Math.floor(index / columns) * (tileSize + gap),
+            };
+        }));
+        tiles.push(...batch);
+    }
+
+    return sharp({ create: { width, height, channels: 3, background } })
+        .composite(tiles)
+        .png()
+        .toBuffer();
 }
 
 async function renderGifGrid(images, columns) {
