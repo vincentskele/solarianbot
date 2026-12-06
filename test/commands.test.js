@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const { loadCommands, resolvePrefix } = require('../src/lib/commands');
 const { fetchTopSales } = require('../src/lib/marketplace');
@@ -53,6 +54,20 @@ test('/mintdate replies with its image and only the elapsed time', async () => {
         attachment: path.join(__dirname, '../src/assets/mintdate.png'),
         name: 'mintdate.png',
     }]);
+    assert.equal(fs.existsSync(payload.files[0].attachment), true, 'mintdate attachment must exist');
+});
+
+test('/titles replies with the title chart and no text', async () => {
+    const command = loadCommands().get('titles');
+    let payload;
+    await command.execute({ reply: value => { payload = value; } });
+
+    assert.deepEqual(payload, {
+        files: [{
+            attachment: path.join(__dirname, '../src/assets/titles.png'),
+            name: 'titles.png',
+        }],
+    });
 });
 
 test('top sales filters out listings, deduplicates purchases, and returns the five highest prices', async () => {

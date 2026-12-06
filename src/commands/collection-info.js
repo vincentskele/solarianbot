@@ -11,6 +11,7 @@ const firstMint = new Date(first.Created);
 const project = 'https://www.solarians.click/';
 const solariansImage = path.join(__dirname, '../assets/solarians.png');
 const mintDateImage = path.join(__dirname, '../assets/mintdate.png');
+const titlesImage = path.join(__dirname, '../assets/titles.png');
 const titles = Object.keys(TITLE_POWER);
 const titleCounts = new Map(titles.map(title => [title, 0]));
 for (const row of catalog.rows) {
@@ -100,10 +101,9 @@ module.exports = [
         }
     }),
 
-    command('titles', 'Shows all nine Solarian titles', context => card(context, 'Solarian Titles',
-        titles.map(title => title + '   ·   ' + titleCounts.get(title).toLocaleString('en-US') +
-            ' Solarians   ·   ' + TITLE_POWER[title] + '× Drone voting power'),
-        { footer: 'Counts from the collection catalog' })),
+    command('titles', 'Shows all nine Solarian titles', context => context.reply({
+        files: [{ attachment: titlesImage, name: 'titles.png' }],
+    })),
 
     command('solariaprime', 'Shows the Solaria Prime origin story', context => card(context, 'Solaria Prime', [
         'The home world of the Solarians.',
