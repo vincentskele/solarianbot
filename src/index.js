@@ -102,5 +102,7 @@ client.on('messageCreate', async (message) => {
     }
 });
 
+if (require.main === module) require('./web/server').startWebServer();
+
 // Log in to Discord with the bot token
 client.login(process.env.DISCORD_TOKEN);

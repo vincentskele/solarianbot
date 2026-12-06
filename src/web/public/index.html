@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d18">
+  <title>Solarian Expeditions</title>
+  <link rel="icon" href="art/favicon.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="game-menu.css">
+  <script src="app.js" defer></script>
+  <script src="comms.js" defer></script>
+  <script src="admin.js" defer></script>
+</head>
+<body>
+  <header>
+    <button class="brand" id="home" type="button" aria-label="Return to main menu">
+      <img src="art/logo.gif" width="48" height="48" alt="">
+      <span>Solarians</span>
+    </button>
+    <div class="account" id="account" hidden>
+      <span id="profileName"></span>
+      <button class="secondary compact" id="logout" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="screen menu-screen" id="menu" hidden aria-labelledby="gameTitle">
+      <div class="title-lockup">
+        <p class="eyebrow">The outer reach awaits</p>
+        <img class="emblem" src="art/SolarianLogo.webp" alt="">
+        <h1 id="gameTitle">Expeditions</h1>
+      </div>
+
+      <nav class="main-menu" aria-label="Main menu">
+        <button class="menu-choice primary" id="embark" type="button">
+          <span>Embark on a Journey</span>
+          <small id="embarkHint">Choose your explorer and begin</small>
+        </button>
+        <button class="menu-choice" id="openMap" type="button">
+          <span>Star Map</span>
+          <small>Survey destinations and your route</small>
+        </button>
+        <button class="menu-choice" id="openHowTo" type="button">
+          <span>How to Play</span>
+          <small>Learn the expedition basics</small>
+        </button>
+        <button class="menu-choice" id="openAdmin" type="button" hidden><span>Command Center</span><small>Administrator controls</small></button>
+      </nav>
+
+      <div class="featured" aria-hidden="true">
+        <img src="art/2.gif" alt="">
+        <img src="art/7.gif" alt="">
+        <img src="art/11.gif" alt="">
+      </div>
+      <p class="menu-status" id="menuStatus">Awaiting explorer identification</p>
+    </section>
+
+    <section class="screen panel-screen" id="login" aria-labelledby="loginHeading">
+      <div class="login-title">
+        <img class="emblem" src="art/SolarianLogo.webp" alt="Solarians">
+        <h1>Expeditions</h1>
+      </div>
+      <div class="panel narrow-panel">
+        <h2 id="loginHeading">Explorer Sign In</h2>
+        <form class="volt-login" id="voltLogin" method="post" action="auth/volt">
+          <label for="voltUsername">Volt username</label>
+          <input id="voltUsername" name="username" autocomplete="username" required>
+          <label for="voltPassword">Password</label>
+          <input id="voltPassword" name="password" type="password" autocomplete="current-password" required>
+          <button class="primary" type="submit">Log in</button>
+          <span class="divider">or</span>
+          <a class="secondary" href="auth/discord">Continue with Discord</a>
+        </form>
+        <p class="status" id="loginStatus" role="status"></p>
+      </div>
+    </section>
+
+    <section class="screen panel-screen" id="emptyRoster" hidden aria-labelledby="emptyHeading">
+      <button class="back-link" data-back="menu" type="button">Back to main menu</button>
+      <div class="panel narrow-panel">
+        <p class="eyebrow">Hangar Empty</p>
+        <h1 id="emptyHeading">No Solarians Found</h1>
+        <p class="hint">Check that your Solana wallet is linked to this Discord account in Robo-Check, then try again.</p>
+        <button class="primary" id="retryRoster" type="button">Check Again</button>
+      </div>
+    </section>
+
+    <section class="screen picker" id="picker" hidden aria-labelledby="pickerHeading">
+      <button class="back-link" data-back="menu" type="button">Back to main menu</button>
+      <p class="eyebrow">The Hangar</p>
+      <h1 id="pickerHeading" tabindex="-1">Choose Your Solarian</h1>
+      <p class="hint">Every explorer brings their own level and luck to the journey.</p>
+      <div class="carousel">
+        <div id="roster" class="roster" tabindex="0" aria-label="Solarians in your wallet"></div>
+      </div>
+      <div class="picker-controls">
+        <button class="secondary" id="previous" type="button">Previous</button>
+        <span id="position" aria-live="polite"></span>
+        <button class="secondary" id="next" type="button">Next</button>
+      </div>
+      <button class="primary" id="select" type="button">Choose This Solarian</button>
+      <p class="status" id="selectionStatus" role="status"></p>
+    </section>
+
+    <section class="screen panel-screen" id="howTo" hidden aria-labelledby="howToHeading">
+      <button class="back-link" data-back="menu" type="button">Back to main menu</button>
+      <div class="panel guide-panel">
+        <p class="eyebrow">Field Manual</p>
+        <h1 id="howToHeading">How to Play</h1>
+        <div class="guide-grid">
+          <article>
+            <span class="guide-icon" aria-hidden="true">01</span>
+            <h2>Choose an Explorer</h2>
+            <p>Sign in, choose Embark on a Journey from the main menu, and select a Solarian from your wallet. Each card shows its Level and Luck.</p>
+          </article>
+          <article>
+            <span class="guide-icon" aria-hidden="true">02</span>
+            <h2>Plot a Course</h2>
+            <p>Open the Star Map and inspect each signal. The map previews planned destinations; expedition gameplay is still being developed.</p>
+          </article>
+          <article>
+            <span class="guide-icon" aria-hidden="true">03</span>
+            <h2>Prepare for Departure</h2>
+            <p>Your selected Solarian is remembered on this device. Return to the hangar through Embark on a Journey whenever you want to change explorers.</p>
+          </article>
+        </div>
+        <aside class="tip"><strong>Navigator's tip</strong> Start at the Dustfall Outpost. It is the safest place to learn the ropes.</aside>
+        <button class="primary" id="howToEmbark" type="button">Embark on a Journey</button>
+      </div>
+    </section>
+
+    <section class="screen map-screen" id="map" hidden aria-labelledby="mapHeading">
+      <button class="back-link" data-back="menu" type="button">Back to main menu</button>
+      <div class="map-header">
+        <div>
+          <p class="eyebrow">Navigation Array</p>
+          <h1 id="mapHeading">The Outer Reach</h1>
+        </div>
+        <div class="pilot-chip" id="pilotChip">No explorer selected</div>
+      </div>
+
+      <div class="map-layout">
+        <div class="star-map" id="starMap" aria-label="Expedition destinations">
+          <svg class="routes" viewBox="0 0 1000 620" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M160 455 C260 430 300 350 385 325 S540 265 600 200" />
+            <path d="M385 325 C510 380 590 420 705 405 S820 330 865 250" />
+          </svg>
+          <button class="map-node available" data-destination="dustfall" style="--x:16%; --y:73%" type="button">
+            <span class="node-orbit"></span><span class="node-core"></span><strong>Dustfall Outpost</strong><small>Safe Haven</small>
+          </button>
+          <button class="map-node" data-destination="verdant" style="--x:39%; --y:52%" type="button">
+            <span class="node-orbit"></span><span class="node-core"></span><strong>Verdant Moon</strong><small>Wild Signal</small>
+          </button>
+          <button class="map-node locked" data-destination="rift" style="--x:60%; --y:32%" type="button">
+            <span class="node-orbit"></span><span class="node-core"></span><strong>Glass Rift</strong><small>Route Locked</small>
+          </button>
+          <button class="map-node locked" data-destination="citadel" style="--x:71%; --y:65%" type="button">
+            <span class="node-orbit"></span><span class="node-core"></span><strong>Silent Citadel</strong><small>Route Locked</small>
+          </button>
+          <button class="map-node locked" data-destination="crown" style="--x:87%; --y:40%" type="button">
+            <span class="node-orbit"></span><span class="node-core"></span><strong>The Solar Crown</strong><small>Unknown</small>
+          </button>
+        </div>
+
+        <aside class="destination-card" id="destinationCard">
+          <p class="eyebrow">Selected Signal</p>
+          <h2 id="destinationName">Dustfall Outpost</h2>
+          <p id="destinationDescription">A weathered trading post on the edge of charted space. Friendly frequencies flicker through the dust.</p>
+          <dl class="destination-stats">
+            <div><dt>Danger</dt><dd id="destinationDanger">Low</dd></div>
+            <div><dt>Distance</dt><dd id="destinationDistance">1.2 AU</dd></div>
+            <div><dt>Reward</dt><dd id="destinationReward">Supply Cache</dd></div>
+          </dl>
+          <button class="primary" id="launch" type="button" disabled>Expeditions Coming Soon</button>
+          <p class="status" id="mapStatus" role="status"></p>
+        </aside>
+      </div>
+    </section>
+    <section class="screen menu-screen" id="admin" hidden aria-labelledby="adminHeading">
+      <button class="back-link" data-back="menu" type="button">Back to main menu</button>
+      <div class="title-lockup">
+        <p class="eyebrow">Administrator Access</p>
+        <h1 id="adminHeading">Command Center</h1>
+      </div>
+      <nav class="main-menu" aria-label="Admin control sections">
+        <button class="menu-choice primary" id="openAdminChat" type="button"><span>Chat Control</span></button>
+      </nav>
+      <p class="hint">Configure the channels explorers see in Comms.</p>
+    </section>
+    <section class="screen panel-screen" id="adminChat" hidden aria-labelledby="adminChatHeading">
+      <button class="back-link" data-back="admin" type="button">Back to command center</button>
+      <div class="panel narrow-panel">
+        <p class="eyebrow">Communications Directive</p>
+        <h1 id="adminChatHeading">Chat Control</h1>
+        <p class="hint">These settings apply to every explorer in Expeditions. Volt channels stay unchanged.</p>
+        <form id="adminChatForm">
+          <label for="adminDefaultRoom">Default channel</label>
+          <select id="adminDefaultRoom" required></select>
+          <fieldset><legend>Channels visible in-game</legend><div id="adminChannelList"></div></fieldset>
+          <button class="primary" id="saveAdminChat" type="submit" disabled>Save Directive</button>
+        </form>
+        <p class="status" id="adminChatStatus" role="status"></p>
+      </div>
+    </section>
+  </main>
+  <button class="comms-toggle" id="commsToggle" type="button" aria-expanded="false" aria-controls="commsPanel" hidden>Comms <span>Volt Chat</span></button>
+  <aside class="comms-panel" id="commsPanel" aria-labelledby="commsHeading" hidden>
+    <div class="comms-heading">
+      <h2 id="commsHeading">Volt Comms</h2>
+      <button class="secondary compact" id="closeComms" type="button" aria-label="Close chat">Close</button>
+    </div>
+    <label for="commsRoom">Channel</label>
+    <select id="commsRoom"><option value="0">Robo Lounge</option></select>
+    <ol class="comms-messages" id="commsMessages" aria-label="Recent messages"></ol>
+    <p class="comms-status" id="commsStatus" role="status"></p>
+    <button class="secondary compact" id="commsLogin" type="button" hidden>Connect with Volt Login</button>
+    <form id="commsForm" class="comms-form">
+      <label class="sr-only" for="commsInput">Message to selected channel</label>
+      <input id="commsInput" placeholder="Transmit a message…" maxlength="500" autocomplete="off" required>
+      <button class="primary" type="submit">Send</button>
+    </form>
+  </aside>
+</body>
+</html>

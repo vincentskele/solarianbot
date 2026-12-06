@@ -1,0 +1,77 @@
+/* Title screen and in-game communications overlay. */
+body { background-position: center; }
+header { background: transparent; border: 0; position: absolute; inset: 0 0 auto; }
+main { min-height: 100dvh; }
+body[data-screen="login"] .brand,
+body[data-screen="menu"] .brand { visibility: hidden; }
+.screen { padding-top: 90px; padding-bottom: 90px; }
+.menu-screen {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100dvh;
+  gap: 1.5rem;
+}
+.menu-screen .title-lockup { width: 100%; }
+.title-lockup .emblem { width: min(230px, 48vw); }
+.title-lockup h1 { letter-spacing: .04em; margin-top: .1rem; }
+.main-menu { width: min(100%, 460px); gap: .4rem; }
+.menu-choice, .menu-choice.primary {
+  display: block;
+  padding: 1rem;
+  text-align: center;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #d1daeb;
+  transition: color .15s, background .15s;
+}
+.menu-choice span { font-size: clamp(1rem, 3vw, 1.3rem); letter-spacing: .07em; }
+.menu-choice small { display: none; }
+.menu-choice.primary { color: var(--gold); }
+.menu-choice:hover, .menu-choice:focus-visible {
+  transform: none;
+  color: #fff3d9;
+  background: linear-gradient(90deg, transparent, #ed934a30, transparent);
+}
+.menu-choice::before, .menu-choice::after { content: "◆"; display: inline-block; margin: 0 .75rem; font-size: .6rem; vertical-align: middle; color: var(--orange); opacity: 0; }
+.menu-choice:hover::before, .menu-choice:hover::after,
+.menu-choice:focus-visible::before, .menu-choice:focus-visible::after { opacity: 1; }
+.menu-screen .featured { display: none; }
+.menu-status { font-size: .8rem; letter-spacing: .04em; }
+.menu-status::before { display: none; }
+#login { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; }
+.login-title h1 { font-size: clamp(2rem, 8vw, 4rem); letter-spacing: .04em; }
+#login .narrow-panel { margin: 0; width: min(100%, 390px); padding: 1.2rem; border: 0; background: #090d18a6; box-shadow: 0 18px 60px #0005; }
+#login h2 { margin: 0; color: var(--steel); font-size: .9rem; letter-spacing: .12em; }
+.volt-login { margin-top: 1rem; }
+.comms-toggle { position: fixed; z-index: 30; right: 1.25rem; bottom: 1.25rem; padding: .8rem 1rem; border: 1px solid #72859e; background: #101a29ed; color: var(--cyan); cursor: pointer; box-shadow: 0 5px 22px #0008; text-transform: uppercase; letter-spacing: .08em; }
+.comms-toggle span { color: var(--steel); font-size: .78rem; margin-left: .6rem; }
+.comms-panel { position: fixed; z-index: 40; bottom: 5rem; right: 1.25rem; width: min(370px, calc(100vw - 1.5rem)); padding: 1rem; background: #0b1422fa; border: 1px solid #667e9b; box-shadow: 0 20px 80px #000b; text-align: left; }
+.comms-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .8rem; }
+.comms-heading h2 { color: var(--cyan); margin: 0; font-size: 1rem; }
+.comms-panel label { color: var(--steel); font-size: .85rem; }
+.comms-panel select { width: 100%; margin: .3rem 0 .7rem; padding: .5rem 2rem .5rem .6rem; font: inherit; color: var(--gold); border: 1px solid #4a607c; border-radius: 0; appearance: none; background: linear-gradient(45deg, transparent 50%, #ffdda1 50%) calc(100% - 16px) 55% / 5px 5px no-repeat, linear-gradient(135deg, #ffdda1 50%, transparent 50%) calc(100% - 11px) 55% / 5px 5px no-repeat, #162237; }
+.comms-messages { height: min(290px, 35dvh); overflow-y: auto; list-style: none; margin: 0; padding: .5rem; background: #060c16; scrollbar-color: #4a607c #060c16; }
+.comms-messages li { margin-bottom: .75rem; overflow-wrap: anywhere; line-height: 1.4; }
+.comms-messages strong { display: block; color: var(--cyan); font-size: .85rem; }
+.comms-messages span { white-space: pre-wrap; font-size: 1rem; }
+.comms-status { color: var(--gold); font-size: .85rem; margin: .6rem 0; }
+.comms-status:empty { display: none; }
+.comms-form { display: flex; gap: .4rem; margin-top: .7rem; }
+.comms-form input { width: 0; flex: 1; padding: .6rem; color: #fff; background: #162237; border: 1px solid #4a607c; }
+.comms-form button { padding: .6rem; box-shadow: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#adminChatForm { display: grid; gap: 1rem; text-align: left; }
+#adminChatForm select { padding: .75rem; font: inherit; color: var(--gold); background: var(--deep); border: 1px solid var(--line); }
+#adminChatForm fieldset { border: 1px solid var(--line); padding: 1rem; }
+#adminChatForm legend { color: var(--gold); }
+#adminChannelList { display: grid; gap: .7rem; }
+#adminChannelList label { display: flex; align-items: center; gap: .7rem; overflow-wrap: anywhere; }
+#adminChannelList input { width: 1.2rem; height: 1.2rem; accent-color: var(--orange); }
+@media (max-width: 560px) {
+  .comms-panel { right: .75rem; bottom: 4.5rem; }
+  .comms-toggle { right: .75rem; bottom: .75rem; }
+  .menu-choice::before, .menu-choice::after { margin-inline: .4rem; }
+}
+@media (prefers-reduced-motion: reduce) { .menu-choice { transition: none; } }
