@@ -62,8 +62,9 @@ async function getTitleListing(title) {
 }
 
 module.exports = {
+    aliases: ['my-titles'],
     data: new SlashCommandBuilder()
-        .setName('my-titles')
+        .setName('missingtitles')
         .setDescription('Shows your unique Solarian titles and the cheapest listing for each missing title'),
 
     async execute(context) {

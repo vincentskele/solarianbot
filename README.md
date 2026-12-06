@@ -1,18 +1,26 @@
 # SolarianBot
 
-SolarianBot is a Discord bot designed by RoboDAO for RoboDAO, aiming to provide robust tools for interacting with the Solarians NFT collection. Commands can be called with a prefix defined in .env or with / .
+SolarianBot is a Discord bot for RoboDAO and the Solarians NFT collection. Use slash commands or the `!` prefix. The additional prefix configured in `.env` continues to work.
 
 ## Features
 
-Currently implemented:
-- Responds to `ping` with `Pong!` to confirm the bot is online.
-- Responds to `random` with a random Solarian GIF.
-- Responds to `view <MINT #>` with the Solarian's GIF and metadata.
-- Responds to `randomattibute` with a random attribute and an example of a Solarian with the attribute.
-- Responds to `rank <rank #>` to display info about a particularly ranked Solarian.
-- Responds to `/floor` with the lowest-priced active Solarian listing. The optional
-  `trait` field autocompletes Titles first, followed by traits grouped by category.
-- Provides a web character picker for the Solarians in your linked wallet.
+- Collection history and lore use `/solarians`, `/mintinfo`, `/mintdate`, `/titles`,
+  `/solariaprime`, and each of the nine title names, including `/squadleader`.
+- Look up a robot with `/solarian`, `/rank`, `/solariangif`, or `/randomsolarian`.
+  Prefix examples include `!solarian1234`, `!rank1234`, and `!solarian1234gif`.
+- Browse holdings with `/mysolarians` (optionally filtered by attribute),
+  `/solariansof` (pick a Discord member), or `/countsolarians`.
+- `/leaderboardholders`, `/leaderboardattributes`, `/leaderboard`, and `/prime`
+  rank Discord accounts in the Robo Check holdings snapshot.
+- `/floor` and `/cheapest` list up to ten active offers. `/missingtitles` shows the
+  cheapest listing for each missing title, and `/topsales` ranks completed sales
+  in Magic Eden's available activity feed by SOL price.
+- `/attributes` lists traits, `/randomattribute` shows a random attribute, and
+  `/ping` confirms the bot is online.
+
+Graphic cards and paginated PNG grids use local robot GIFs and FFmpeg. Install
+`ffmpeg` with the `drawtext` filter and a system font on the bot host. If image
+rendering is unavailable, commands still send the text summary.
 
 ## Solarian Expeditions
 

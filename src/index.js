@@ -1,44 +1,18 @@
-const { Client, GatewayIntentBits, Collection } = require('discord.js');
+const { Client, GatewayIntentBits } = require('discord.js');
 const dotenv = require('dotenv');
-const fs = require('fs');
-const path = require('path');
+const { loadCommands, resolvePrefix } = require('./lib/commands');
 
 // Load environment variables from .env file
 dotenv.config();
 
-console.log('Loaded prefix:', process.env.PREFIX);
+const prefixes = [...new Set([process.env.PREFIX, '!'].filter(Boolean))];
 
 // Initialize Discord bot client
 const client = new Client({
     intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
 });
 
-// Create a collection to store commands
-client.commands = new Collection();
-
-/**
- * Recursively load commands from the commands directory.
- * @param {string} dir Path to commands directory.
- */
-const loadCommands = (dir) => {
-    const files = fs.readdirSync(dir);
-    for (const file of files) {
-        const filePath = path.join(dir, file);
-        if (fs.statSync(filePath).isDirectory()) {
-            loadCommands(filePath); // Recursively load nested directories
-        } else if (file.endsWith('.js')) {
-            const command = require(filePath);
-            if (command.data && typeof command.execute === 'function') {
-                client.commands.set(command.data.name, command); // Store the command
-            } else {
-                console.warn(`Skipping invalid command file: ${filePath}`);
-            }
-        }
-    }
-};
-
-// Load all commands from the commands directory
-loadCommands(path.join(__dirname, 'commands'));
+client.commands = loadCommands();
 
 // Event: Bot ready
 client.once('ready', () => {
@@ -70,34 +44,33 @@ client.on('interactionCreate', async (interaction) => {
         await command.execute(interaction);
     } catch (error) {
         console.error(`Error executing command: ${interaction.commandName}`, error);
-        await interaction.reply({
-            content: 'There was an error while executing this command!',
-            ephemeral: true,
-        });
+        const content = 'There was an error while executing this command!';
+        if (interaction.deferred && !interaction.replied) await interaction.editReply({ content });
+        else if (interaction.replied) await interaction.followUp({ content, ephemeral: true });
+        else await interaction.reply({ content, ephemeral: true });
     }
 });
 
 
 // Event: Message-based Commands
 client.on('messageCreate', async (message) => {
-    if (!message.content.startsWith(process.env.PREFIX) || message.author.bot) return;
-
-    const args = message.content.slice(process.env.PREFIX.length).trim().split(/ +/);
-    const commandName = args.shift().toLowerCase();
-
-    const command = client.commands.get(commandName);
-
-    if (!command) return;
+    if (message.author.bot) return;
+    const prefix = prefixes.find(value => message.content.startsWith(value));
+    if (!prefix) return;
+    const match = resolvePrefix(client.commands, message.content.slice(prefix.length));
+    if (!match) return;
+    const { command, args } = match;
 
     try {
         await command.execute({
             reply: (content) => message.channel.send(content),
             channel: message.channel,
             author: message.author,
+            guild: message.guild,
             args,
         });
     } catch (error) {
-        console.error(`Error executing command: ${commandName}`, error);
+        console.error(`Error executing command: ${command.data.name}`, error);
         message.channel.send('There was an error while executing that command!');
     }
 });

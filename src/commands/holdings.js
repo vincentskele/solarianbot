@@ -20,8 +20,9 @@ const TITLE_POWER = [
 const TITLE_LOOKUP = new Map(TITLE_POWER.map(item => [item.key, item]));
 
 module.exports = {
+  aliases: ['holdings'],
   data: new SlashCommandBuilder()
-    .setName('holdings')
+    .setName('countsolarians')
     .setDescription('Shows total voting power and title counts for a wallet')
     .addStringOption(option =>
       option.setName('wallet')

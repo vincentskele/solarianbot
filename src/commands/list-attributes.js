@@ -3,9 +3,10 @@ const path = require('path');
 const { SlashCommandBuilder } = require('discord.js');
 
 module.exports = {
+    aliases: ['listattributes'],
     // Slash command registration data
     data: new SlashCommandBuilder()
-        .setName('listattributes')
+        .setName('attributes')
         .setDescription('Lists all attributes from the attribute list'),
 
     // Execution for both slash and prefix commands

@@ -7,6 +7,7 @@ require('dotenv').config();
 
 module.exports = {
     name: 'rank',
+    prefixPattern: /^rank(\d+)$/i,
     description: 'View details about a Solarian by its rank',
     data: new SlashCommandBuilder()
         .setName('rank')
@@ -20,7 +21,7 @@ module.exports = {
     async execute(context) {
         try {
             // Retrieve the prefix from environment variables
-            const prefix = process.env.PREFIX || '$';
+            const prefix = process.env.PREFIX || '!';
 
             // Determine rank number based on command type
             const rankNumber = context.options
