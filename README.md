@@ -8,8 +8,9 @@ SolarianBot is a Discord bot for RoboDAO and the Solarians NFT collection. Use s
   `/solariaprime`, and each of the nine title names, including `/squadleader`.
 - Look up a robot with `/solarian`, `/rank`, `/solariangif`, or `/randomsolarian`.
   Prefix examples include `!solarian1234`, `!rank1234`, and `!solarian1234gif`.
-- Browse holdings with `/mysolarians` (optionally filtered by attribute),
-  `/solariansof` (pick a Discord member), or `/countsolarians`.
+- Browse holdings in animated GIF grids with `/mysolarians` (optionally filtered by
+  attribute) or `/solariansof` (pick a Discord member). Use `/countsolarians`
+  for counts.
 - `/leaderboardholders`, `/leaderboardattributes`, `/leaderboard`, and `/prime`
   rank Discord accounts in the Robo Check holdings snapshot.
 - `/floor` and `/cheapest` list up to ten active offers. `/missingtitles` shows the
@@ -18,9 +19,9 @@ SolarianBot is a Discord bot for RoboDAO and the Solarians NFT collection. Use s
 - `/attributes` lists traits, `/randomattribute` shows a random attribute, and
   `/ping` confirms the bot is online.
 
-Graphic cards and paginated PNG grids use local robot GIFs and FFmpeg. Install
-`ffmpeg` with the `drawtext` filter and a system font on the bot host. If image
-rendering is unavailable, commands still send the text summary.
+Collection grids and graphic cards use local robot GIFs and FFmpeg. Install
+`ffmpeg` with the `drawtext` filter and a system font on the bot host. Graphic
+cards fall back to their text summaries if rendering is unavailable.
 
 ## Solarian Expeditions
 

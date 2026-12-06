@@ -1,15 +1,11 @@
-const {
-    SlashCommandBuilder, EmbedBuilder, escapeMarkdown,
-} = require('discord.js');
+const { SlashCommandBuilder } = require('discord.js');
 const { imageFor, readHolders, traits, uniqueTokens } = require('../lib/collection');
 const { formatTrait, getAutocompleteChoices, resolveTrait } = require('../lib/trait-catalog');
-const { renderGrid } = require('../lib/graphics');
+const { renderGifGrid } = require('../lib/graphics');
 const { paginate } = require('../lib/paginate');
 
-// Keep the gallery dense enough to feel like a collection wall while leaving
-// headroom under Discord's attachment and embed limits.
-const PAGE_SIZE = 96;
 const GALLERY_COLUMNS = 12;
+const PAGE_SIZE = GALLERY_COLUMNS * 8;
 const WALLET = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 async function showCollection(context, { target, filter, wallet }) {
@@ -38,29 +34,13 @@ async function showCollection(context, { target, filter, wallet }) {
         : 'No Solarians were found for this account in Robo Check.');
 
     tokens.sort((a, b) => (a.row?.MintNumber ?? Infinity) - (b.row?.MintNumber ?? Infinity));
-    const pages = Math.ceil(tokens.length / PAGE_SIZE);
-    return paginate(context, pages, async current => {
-        const pageTokens = tokens.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
-        const title = wallet ? 'Solarian wallet' : 'Solarians of ' + (target.displayName || target.username || target.id);
-        const mintNumbers = pageTokens.map(token => token.row ? '#' + token.row.MintNumber : 'Unknown mint');
-        const embed = new EmbedBuilder().setColor(0xe0aa3e).setTitle(title)
-            .setDescription(tokens.length + ' Solarians' + (trait ? ' · ' + escapeMarkdown(formatTrait(trait)) : '') +
-                '\n' + mintNumbers.join(' · '))
-            .setFooter({ text: 'Page ' + (current + 1) + ' of ' + pages + ' · Robo Check' });
-        try {
-            const attachment = await renderGrid(pageTokens.map(token => imageFor(token.row)), {
-                columns: GALLERY_COLUMNS,
-                tileSize: 104,
-                gap: 3,
-                padding: 14,
-                frame: 3,
-            });
-            embed.setImage('attachment://solarians.png');
-            return { embeds: [embed], files: [{ attachment, name: 'solarians.png' }] };
-        } catch (error) {
-            console.error('Could not render Solarian grid:', error.message);
-            return { embeds: [embed] };
-        }
+    const images = tokens.map(token => imageFor(token.row)).filter(Boolean);
+    if (!images.length) return reply('No GIFs are available for these Solarians.');
+
+    return paginate(context, Math.ceil(images.length / PAGE_SIZE), async current => {
+        const start = current * PAGE_SIZE;
+        const attachment = await renderGifGrid(images.slice(start, start + PAGE_SIZE), GALLERY_COLUMNS);
+        return { files: [{ attachment, name: 'solarians.gif' }] };
     });
 }
 
@@ -68,7 +48,7 @@ module.exports = [
     {
         aliases: ['wallet', 'my-solarian'],
         prefixPattern: /^mysolarians\((.+)\)$/i,
-        data: new SlashCommandBuilder().setName('mysolarians').setDescription('Shows your Solarians in a grid')
+        data: new SlashCommandBuilder().setName('mysolarians').setDescription('Shows your Solarians in an animated GIF grid')
             .addStringOption(option => option.setName('attribute').setDescription('Optional title or trait').setAutocomplete(true))
             .addStringOption(option => option.setName('wallet').setDescription('Optional wallet address')),
         autocomplete: interaction => interaction.respond(getAutocompleteChoices(interaction.options.getFocused(), traits)),
@@ -81,7 +61,7 @@ module.exports = [
     },
     {
         data: new SlashCommandBuilder().setName('solariansof')
-            .setDescription('Shows a Discord member’s Solarian collection')
+            .setDescription('Shows a Discord member’s Solarians in an animated GIF grid')
             .addUserOption(option => option.setName('person').setDescription('Discord member').setRequired(true)),
         async execute(context) {
             let target = context.options?.getUser('person');

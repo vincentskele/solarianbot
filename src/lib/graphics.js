@@ -15,39 +15,32 @@ async function render(args, cwd) {
     return stdout;
 }
 
-async function renderGrid(images, options = {}) {
+async function renderGifGrid(images, columns) {
     if (!images.length) throw new Error('Cannot render an empty image grid');
-    const columns = Math.min(images.length, options.columns || Math.ceil(Math.sqrt(images.length)));
-    const rows = Math.ceil(images.length / columns);
-    const size = options.tileSize || 168;
-    const gap = options.gap ?? 12;
-    const padding = options.padding ?? 6;
-    const frame = options.frame ?? 0;
-    const step = size + gap;
-    const width = padding * 2 + columns * size + (columns - 1) * gap;
-    const height = padding * 2 + rows * size + (rows - 1) * gap;
-    const inputs = images.flatMap(image => image
-        ? ['-threads', '1', '-i', image]
-        : ['-f', 'lavfi', '-i', 'color=c=0x29303a:s=' + size + 'x' + size]);
-    const tiles = images.map((_, i) => '[' + i + ':v]scale=' + size + ':' + size +
-        ':force_original_aspect_ratio=decrease:flags=neighbor,pad=' + size + ':' + size +
-        ':(ow-iw)/2:(oh-ih)/2:color=0x29303a,setsar=1[t' + i + ']');
-    const background = images.length + ':v';
-    let previous = background;
-    for (let i = 0; i < images.length; i++) {
-        const x = padding + i % columns * step;
-        const y = padding + Math.floor(i / columns) * step;
-        tiles.push('[' + previous + '][t' + i + ']overlay=' + x + ':' + y + ':shortest=1[g' + i + ']');
-        previous = 'g' + i;
-    }
-    if (frame) {
-        tiles.push('[' + previous + ']drawbox=x=0:y=0:w=iw:h=ih:color=0xef9147:t=' + frame + '[framed]');
-        previous = 'framed';
-    }
-    return render([
-        ...inputs, '-f', 'lavfi', '-i', 'color=c=0x141821:s=' + width + 'x' + height,
-        '-filter_complex', tiles.join(';'), '-map', '[' + previous + ']',
-    ]);
+    if (images.length === 1) return fs.readFile(images[0]);
+
+    const tileSize = 72;
+    const step = tileSize + 2;
+    const background = '0x29303a';
+    const inputs = images.flatMap(image => ['-threads', '1', '-ignore_loop', '1', '-i', image]);
+    const labels = images.map((_, index) => '[tile' + index + ']');
+    const tiles = labels.map((label, index) => '[' + index + ':v]scale=' + tileSize + ':' + tileSize +
+        ':force_original_aspect_ratio=decrease:flags=neighbor,pad=' + tileSize + ':' + tileSize +
+        ':(ow-iw)/2:(oh-ih)/2:color=' + background + ',setsar=1' + label);
+    const layout = images.map((_, index) => (index % columns) * step + '_' + Math.floor(index / columns) * step);
+    const filters = [
+        ...tiles,
+        labels.join('') + 'xstack=inputs=' + images.length + ':layout=' + layout.join('|') + ':fill=' + background + '[grid]',
+        '[grid]split[frames][colors]',
+        '[colors]palettegen=reserve_transparent=0[palette]',
+        '[frames][palette]paletteuse=dither=bayer[gif]',
+    ];
+    const { stdout } = await run('ffmpeg', [
+        '-hide_banner', '-loglevel', 'error', '-filter_complex_threads', '1',
+        ...inputs, '-filter_complex', filters.join(';'), '-map', '[gif]',
+        '-threads', '1', '-loop', '0', '-f', 'gif', 'pipe:1',
+    ], { encoding: 'buffer', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
+    return stdout;
 }
 
 async function graphicCard(title, lines, { description, footer, url } = {}) {
@@ -82,4 +75,4 @@ async function graphicCard(title, lines, { description, footer, url } = {}) {
     }
 }
 
-module.exports = { graphicCard, renderGrid };
+module.exports = { graphicCard, renderGifGrid };
