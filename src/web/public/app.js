@@ -15,11 +15,12 @@ let scrollTimer;
 let centeringCard = false;
 let wheelDistance = 0;
 let lastWheelTime = -Infinity;
+let battle;
 
 function showScreen(id) {
   if (!profile) id = 'login';
   document.body.dataset.screen = id;
-  for (const screen of ['login', 'menu', 'emptyRoster', 'picker', 'howTo', 'map', 'admin', 'adminChat']) {
+  for (const screen of ['login', 'menu', 'emptyRoster', 'picker', 'battle', 'howTo', 'map', 'admin', 'adminChat']) {
     element(screen).hidden = screen !== id;
   }
   const heading = element(id).querySelector('h1');
@@ -83,8 +84,8 @@ function highlight(index) {
   element('position').textContent = `${index + 1} / ${cards.length}`;
   previous.disabled = index === 0;
   next.disabled = index === cards.length - 1;
-  select.disabled = solarians[index].mint === selectedMint;
-  select.textContent = select.disabled ? 'Selected for expedition' : 'Choose This Solarian';
+  select.disabled = false;
+  select.textContent = `Embark with ${solarians[index].name}`;
 }
 
 function centerCard(index, smooth = true) {
@@ -228,9 +229,116 @@ select.addEventListener('click', () => {
   const solarian = solarians[activeIndex];
   selectedMint = solarian.mint;
   localStorage.setItem(`solarian:selected:${profile.id}`, selectedMint);
-  highlight(activeIndex);
-  element('selectionStatus').textContent = `${solarian.name} is ready for the expedition.`;
+  startBattle(solarian);
 });
+
+function randomBetween(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function combatLog(message) {
+  const item = document.createElement('li');
+  item.textContent = message;
+  element('battleLog').prepend(item);
+}
+
+function updateBattle() {
+  const playerPercent = Math.max(0, battle.playerHealth / battle.playerMax * 100);
+  const bossPercent = Math.max(0, battle.bossHealth / battle.bossMax * 100);
+  element('playerHealthText').textContent = `${battle.playerHealth} / ${battle.playerMax}`;
+  element('bossHealthText').textContent = `${battle.bossHealth} / ${battle.bossMax}`;
+  element('playerHealthBar').style.width = `${playerPercent}%`;
+  element('bossHealthBar').style.width = `${bossPercent}%`;
+  element('turnCounter').textContent = `Turn ${battle.turn}`;
+  const hullFull = battle.playerHealth === battle.playerMax;
+  element('battleRepair').disabled = !battle.repairAvailable || battle.busy || hullFull;
+  element('repairHint').textContent = !battle.repairAvailable
+    ? 'Charge spent'
+    : hullFull ? 'Hull already full' : '1 charge · restore hull';
+  for (const id of ['battleAttack', 'battleGuard']) element(id).disabled = battle.busy;
+}
+
+function finishBattle(won) {
+  battle.finished = true;
+  battle.busy = true;
+  updateBattle();
+  element('battleActions').hidden = true;
+  element('battleResult').hidden = false;
+  element('resultEyebrow').textContent = won ? 'Expedition Complete' : 'Expedition Failed';
+  element('resultTitle').textContent = won ? 'Warden Defeated' : 'Hull Breached';
+  element('resultMessage').textContent = won
+    ? `${battle.solarian.name} recovered the Dustfall core and returned to the outpost.`
+    : `${battle.solarian.name} escaped the outpost. Repair, recalibrate, and try again.`;
+  element('battlefield').classList.add(won ? 'victory' : 'defeat');
+}
+
+function bossTurn(guarding) {
+  if (battle.finished) return;
+  const rawDamage = randomBetween(7, 12);
+  const damage = guarding ? Math.ceil(rawDamage / 3) : rawDamage;
+  battle.playerHealth = Math.max(0, battle.playerHealth - damage);
+  combatLog(guarding
+    ? `Your shield absorbs the blast. The Warden deals only ${damage} damage.`
+    : `The Dust Warden fires back for ${damage} damage.`);
+  if (!battle.playerHealth) return finishBattle(false);
+  battle.turn += 1;
+  battle.busy = false;
+  updateBattle();
+}
+
+function takeBattleAction(action) {
+  if (!battle || battle.busy || battle.finished) return;
+  battle.busy = true;
+  updateBattle();
+  let guarding = false;
+  if (action === 'attack') {
+    const levelBonus = Math.min(4, Math.floor((Number(battle.solarian.level) || 0) / 10));
+    const damage = randomBetween(9, 14) + levelBonus;
+    battle.bossHealth = Math.max(0, battle.bossHealth - damage);
+    combatLog(`${battle.solarian.name} lands a Pulse Strike for ${damage} damage.`);
+    if (!battle.bossHealth) return finishBattle(true);
+  } else if (action === 'guard') {
+    guarding = true;
+    combatLog(`${battle.solarian.name} raises a shield and braces for impact.`);
+  } else if (action === 'repair') {
+    battle.repairAvailable = false;
+    const restored = Math.min(16, battle.playerMax - battle.playerHealth);
+    battle.playerHealth += restored;
+    combatLog(`Field repair restores ${restored} hull.`);
+  }
+  window.setTimeout(() => bossTurn(guarding), 450);
+}
+
+function startBattle(solarian) {
+  const level = Math.max(0, Number(solarian.level) || 0);
+  const playerMax = 58 + Math.min(12, Math.floor(level / 5));
+  battle = {
+    solarian,
+    playerMax,
+    playerHealth: playerMax,
+    bossMax: 72,
+    bossHealth: 72,
+    turn: 1,
+    repairAvailable: true,
+    busy: false,
+    finished: false,
+  };
+  displayImage(solarian, element('battleSolarianArt'));
+  element('battleSolarianName').textContent = solarian.name;
+  element('battleLog').replaceChildren();
+  element('battleActions').hidden = false;
+  element('battleResult').hidden = true;
+  element('battlefield').classList.remove('victory', 'defeat');
+  combatLog(`The Dust Warden blocks the route. ${solarian.name} moves first.`);
+  updateBattle();
+  showScreen('battle');
+}
+
+element('battleAttack').addEventListener('click', () => takeBattleAction('attack'));
+element('battleGuard').addEventListener('click', () => takeBattleAction('guard'));
+element('battleRepair').addEventListener('click', () => takeBattleAction('repair'));
+element('battleRetry').addEventListener('click', () => startBattle(battle.solarian));
+element('changeExplorer').addEventListener('click', openPicker);
 
 element('logout').addEventListener('click', async () => {
   try {
