@@ -9,12 +9,25 @@ test('game chat requires login and forwards only room chat using the server-held
   const originalFetch = global.fetch;
   const temporary = await mkdtemp(path.join(os.tmpdir(), 'solarian-chat-test-'));
   process.env.SOLARIAN_GAME_SETTINGS_PATH = path.join(temporary, 'settings.json');
+  process.env.DISCORD_CLIENT_ID = 'test-discord-app';
+  process.env.DISCORD_CLIENT_SECRET = 'test-discord-secret';
+  process.env.ALLOWED_ROLES = '';
   let admin = false;
   const requests = [];
   global.fetch = async (url, options) => {
     requests.push({ url: String(url), options });
     if (String(url).endsWith('/api/login')) {
       return { ok: true, json: async () => ({ userId: '123456789012345', username: 'Explorer', token: 'private-volt-token' }) };
+    }
+    if (String(url).endsWith('/oauth2/token')) {
+      return { ok: true, json: async () => ({ access_token: 'private-discord-token' }) };
+    }
+    if (String(url).endsWith('/users/@me')) {
+      return { ok: true, json: async () => ({ id: '123456789012345', username: 'Discord Explorer' }) };
+    }
+    if (String(url).endsWith('/auth/expedition/discord')) {
+      assert.equal(options.headers.Authorization, 'Bearer private-discord-token');
+      return { ok: true, json: async () => ({ userId: '123456789012345', username: 'Explorer', token: 'discord-linked-volt-token' }) };
     }
     if (String(url).endsWith('/api/admin/check')) return { status: 200, json: async () => ({ isAdmin: admin }) };
     return { status: 200, json: async () => [{ id: 0, name: 'Robo Lounge' }, { id: 12, name: 'Explorers' }] };
@@ -82,6 +95,20 @@ test('game chat requires login and forwards only room chat using the server-held
     admin = false;
     response = await call('/api/account/admin/chat', { headers: { Cookie: cookie } });
     assert.equal(response.status, 403, 'revoked admin access is checked again');
+
+    response = await call('/auth/discord', { redirect: 'manual' });
+    const state = new URL(response.headers.get('location')).searchParams.get('state');
+    const stateCookie = response.headers.get('set-cookie').split(';')[0];
+    response = await call(`/auth/discord/callback?state=${state}&code=test-code`, {
+      redirect: 'manual', headers: { Cookie: stateCookie },
+    });
+    assert.equal(response.status, 302);
+    const discordSession = response.headers.getSetCookie().find((entry) => entry.startsWith('solarian_session='));
+    assert.ok(discordSession);
+    admin = true;
+    response = await call('/api/account/admin/check', { headers: { Cookie: discordSession.split(';')[0] } });
+    assert.deepEqual(await response.json(), { isAdmin: true });
+    assert.equal(requests.at(-1).options.headers.Authorization, 'Bearer discord-linked-volt-token');
   } finally {
     global.fetch = originalFetch;
     await new Promise((resolve) => server.close(resolve));

@@ -124,6 +124,23 @@ async function discordRequest(route, options) {
   return response.json();
 }
 
+async function connectDiscordToVolt(userId, accessToken) {
+  try {
+    const response = await fetch(new URL('/auth/expedition/discord', voltApiUrl), {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${accessToken}` },
+      redirect: 'error',
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) return null;
+    const profile = await response.json();
+    if (String(profile.userId) !== userId || typeof profile.token !== 'string' || !profile.token) return null;
+    return profile;
+  } catch {
+    return null;
+  }
+}
+
 site.get('/auth/discord', (_req, res) => {
   if (!clientId || !clientSecret || (allowedRoles.length && !guildId)) {
     return res.redirect(`${home}?login=unavailable`);
@@ -176,9 +193,11 @@ site.get('/auth/discord/callback', async (req, res) => {
         return res.redirect(`${home}?login=denied`);
       }
     }
+    const profile = await connectDiscordToVolt(user.id, token.access_token);
     startSession(req, res, {
       id: user.id,
-      name: await voltUsername(user.id) || user.username,
+      name: profile?.username || await voltUsername(user.id) || user.username,
+      voltToken: profile?.token,
     });
     return res.redirect(home);
   } catch (error) {

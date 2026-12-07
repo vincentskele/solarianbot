@@ -30,7 +30,9 @@ Volt administrators see **Command Center** in the game menu when signed in with
 Volt (including shared Volt sessions). **Chat Control** sets the default Comms
 channel and hides channels in Expeditions only; it does not delete or hide rooms
 in Volt. Admin permissions are checked with Volt on every control request.
-Direct Discord logins must connect with Volt to access these controls.
+Discord sign-in automatically connects to Volt when Volt recognizes the Discord
+account and allows it to sign in. If Expeditions uses a separate Discord OAuth
+application, set `EXPEDITION_DISCORD_CLIENT_ID` on Volt to that application ID.
 
 Game directives persist in `.local/game-settings.json`. Set
 `SOLARIAN_GAME_SETTINGS_PATH` to use a different durable location. Keep this
