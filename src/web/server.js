@@ -5,6 +5,8 @@ const path = require('node:path');
 const express = require('express');
 const { createCatalog } = require('./catalog');
 const { createGameSettings } = require('./game-settings');
+const { createExpedition, TRACKS, ROLES } = require('./expedition');
+const { getTitle, normalizeTitle } = require('../lib/solarian-titles');
 
 const dotenv = require('dotenv');
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
@@ -48,6 +50,13 @@ const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: redirectUri.sta
 const sessions = new Map();
 const gameSettings = createGameSettings(process.env.SOLARIAN_GAME_SETTINGS_PATH ||
   path.resolve(__dirname, '../../.local/game-settings.json'));
+const expeditionGoal = Number(process.env.SOLARIAN_EXPEDITION_GOAL);
+const expedition = createExpedition(process.env.SOLARIAN_EXPEDITION_PATH ||
+  path.resolve(__dirname, '../../.local/expedition.json'), {
+  goal: Number.isSafeInteger(expeditionGoal) && expeditionGoal >= 4 && expeditionGoal <= 1_000_000
+    ? expeditionGoal : undefined,
+});
+const titleNames = new Map(Object.keys(ROLES).map((title) => [normalizeTitle(title), title]));
 const discordApi = 'https://discord.com/api/v10';
 
 const app = express();
@@ -370,33 +379,74 @@ async function loadVoltSession(authorization) {
   return { profile: { id, name: holder.username || claims.username || 'Solarian' }, tokens: holder.tokens || [] };
 }
 
-site.get('/api/account/solarians', async (req, res) => {
+async function loadAccount(req, includeRoster) {
   pruneSessions();
   const session = sessions.get(getCookie(req, 'solarian_session'));
+  if (!session) return sharedOrigin ? loadVoltSession(req.get('authorization')) : null;
 
+  const profile = { id: session.id, name: session.name };
+  if (!includeRoster) return { profile };
+  const holders = JSON.parse(await readFile(holdersPath, 'utf8'));
+  const tokens = holders.filter((holder) => String(holder.discordId || '').trim() === session.id)
+    .flatMap((holder) => holder.tokens || []);
+  return { profile, tokens };
+}
+
+function walletSolarians(tokens) {
+  const solarians = new Map();
+  for (const token of tokens) {
+    if (!token?.mint) continue;
+    const { mint, mintNumber, name, title, level, luck, imageUrl } = catalog.fromWalletToken(token);
+    const recognized = titleNames.get(normalizeTitle(title)) ||
+      titleNames.get(normalizeTitle(getTitle(token.metadata?.attributes)));
+    solarians.set(mint, { mint, mintNumber, name, title: recognized || title, level, luck, imageUrl });
+  }
+  return solarians;
+}
+
+site.get('/api/account/solarians', async (req, res) => {
   try {
-    let account;
-    if (session) {
-      const holders = JSON.parse(await readFile(holdersPath, 'utf8'));
-      account = {
-        profile: { id: session.id, name: session.name },
-        tokens: holders.filter((holder) => String(holder.discordId || '').trim() === session.id)
-          .flatMap((holder) => holder.tokens || []),
-      };
-    } else if (sharedOrigin) {
-      account = await loadVoltSession(req.get('authorization'));
-    }
+    const account = await loadAccount(req, true);
     if (!account) return res.sendStatus(401);
-    const solarians = new Map();
-    for (const token of account.tokens) {
-      if (!token?.mint) continue;
-      const { mint, mintNumber, name, title, level, luck, imageUrl } = catalog.fromWalletToken(token);
-      solarians.set(mint, { mint, mintNumber, name, title, level, luck, imageUrl });
-    }
-    return res.json({ profile: account.profile, solarians: [...solarians.values()] });
+    return res.json({ profile: account.profile, solarians: [...walletSolarians(account.tokens).values()] });
   } catch (error) {
     console.error('Could not read linked Solarians:', error.message);
     return res.status(503).json({ message: 'Your linked wallet roster is unavailable right now.' });
+  }
+});
+
+site.get('/api/account/expedition', async (req, res) => {
+  try {
+    const account = await loadAccount(req, false);
+    if (!account) return res.sendStatus(401);
+    const result = await expedition.transact(account.profile);
+    return res.json(result.board);
+  } catch (error) {
+    console.error('Could not load expedition:', error.message);
+    return res.status(503).json({ message: 'The expedition board is unavailable. Try again shortly.' });
+  }
+});
+
+site.post('/api/account/expedition', express.json({ limit: '4kb' }), async (req, res) => {
+  if (!req.is('application/json')) return res.sendStatus(415);
+  const { type, mint, track, round } = req.body || {};
+  if (!['deploy', 'recall', 'resupply'].includes(type) || !Number.isSafeInteger(round) || round < 1 ||
+      (type !== 'resupply' && (typeof mint !== 'string' || !/^[a-zA-Z0-9]{1,128}$/.test(mint))) ||
+      (type === 'deploy' && (typeof track !== 'string' || !Object.hasOwn(TRACKS, track)))) {
+    return res.status(400).json({ message: 'Choose a valid crew assignment.' });
+  }
+  try {
+    const account = await loadAccount(req, type !== 'recall');
+    if (!account) return res.sendStatus(401);
+    const roster = account.tokens ? walletSolarians(account.tokens) : new Map();
+    const result = await expedition.transact(account.profile, {
+      type, mint, track, round, solarian: roster.get(mint), owned: roster,
+    });
+    if (result.error) return res.status(result.error.status).json({ message: result.error.message, board: result.board });
+    return res.json(result.board);
+  } catch (error) {
+    console.error('Could not update expedition crew:', error.message);
+    return res.status(503).json({ message: 'Could not update your crew. Try again shortly.' });
   }
 });
 

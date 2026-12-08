@@ -26,6 +26,26 @@ cards fall back to their text summaries if rendering is unavailable.
 
 ## Solarian Expeditions
 
+The community shares one four-week expedition. Deploy up to three Solarians
+from your linked wallet and assign each to Supplies, Survey, or Operations.
+Every title earns one point per hour in any assignment and two points per hour
+in its specialty. Progress goes directly to the crew, including while players
+are offline. A shift lasts up to 72 hours. Resupply or reassign your crew from
+the expedition board and Hangar.
+
+The three shared targets unlock four milestones, with a new stage available
+each week. The fourth milestone defeats the Dust Warden. At the end of the
+round, the app archives the result, discoveries, personal scores, and victory
+badges, and starts a new round with empty deployments and scores. The
+expedition board shows the current bottleneck, title contributions, standings,
+and recent activity.
+
+The first round starts when a signed-in player opens the expedition board or
+Star Map. Keep `.local/expedition.json` across web server restarts. Set
+`SOLARIAN_EXPEDITION_PATH` to use another durable location. Run a single web
+process against this file. `SOLARIAN_EXPEDITION_GOAL` sets the final points
+required in each assignment for new rounds (default 360).
+
 Volt administrators see **Command Center** in the game menu when signed in with
 Volt (including shared Volt sessions). **Chat Control** sets the default Comms
 channel and hides channels in Expeditions only; it does not delete or hide rooms

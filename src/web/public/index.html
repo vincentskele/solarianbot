@@ -4,11 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090d18">
-  <title>Solarian Expeditions</title>
+  <title>Solarian Expeditions Beta</title>
   <link rel="icon" href="art/favicon.png" type="image/png">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="game-menu.css">
+  <link rel="stylesheet" href="expedition.css">
   <script src="app.js" defer></script>
+  <script src="expedition.js" defer></script>
   <script src="comms.js" defer></script>
   <script src="admin.js" defer></script>
 </head>
@@ -29,13 +31,12 @@
       <div class="title-lockup">
         <p class="eyebrow">The outer reach awaits</p>
         <img class="emblem" src="art/SolarianLogo.webp" alt="">
-        <h1 id="gameTitle">Expeditions</h1>
+        <h1 id="gameTitle">Expeditions <span class="beta-tag">Beta</span></h1>
       </div>
 
       <nav class="main-menu" aria-label="Main menu">
         <button class="menu-choice primary" id="embark" type="button">
-          <span>Embark on a Journey</span>
-          <small id="embarkHint">Choose your explorer and begin</small>
+          <span>Current Expedition</span>
         </button>
         <button class="menu-choice" id="openMap" type="button">
           <span>Star Map</span>
@@ -59,7 +60,7 @@
     <section class="screen panel-screen" id="login" aria-labelledby="loginHeading">
       <div class="login-title">
         <img class="emblem" src="art/SolarianLogo.webp" alt="Solarians">
-        <h1>Expeditions</h1>
+        <h1>Expeditions <span class="beta-tag">Beta</span></h1>
       </div>
       <div class="panel narrow-panel">
         <h2 id="loginHeading">Explorer Sign In</h2>
@@ -87,10 +88,10 @@
     </section>
 
     <section class="screen picker" id="picker" hidden aria-labelledby="pickerHeading">
-      <button class="back-link" data-back="menu" type="button">Back to main menu</button>
+      <button class="back-link" data-back="expedition" type="button">Back to expedition</button>
       <p class="eyebrow">The Hangar</p>
       <h1 id="pickerHeading" tabindex="-1">Choose Your Solarian</h1>
-      <p class="hint">Every explorer brings their own level and luck to the journey.</p>
+      <p class="hint">Every title has a specialty. Assign your Solarian where the community needs help.</p>
       <div class="carousel">
         <div id="roster" class="roster" tabindex="0" aria-label="Solarians in your wallet"></div>
       </div>
@@ -99,66 +100,71 @@
         <span id="position" aria-live="polite"></span>
         <button class="secondary" id="next" type="button">Next</button>
       </div>
-      <button class="primary" id="select" type="button">Embark with This Solarian</button>
+      <div class="assignment">
+        <label for="assignmentTrack">Assignment</label>
+        <select id="assignmentTrack"></select>
+        <p id="assignmentHint" class="hint"></p>
+        <button class="primary" id="select" type="button" disabled>Deploy Solarian</button>
+      </div>
       <p class="status" id="selectionStatus" role="status"></p>
     </section>
 
-    <section class="screen battle-screen" id="battle" hidden aria-labelledby="battleHeading">
-      <button class="back-link" data-back="picker" type="button">Return to the hangar</button>
-      <div class="battle-heading">
+    <section class="screen expedition-screen" id="expedition" hidden aria-labelledby="expeditionHeading">
+      <button class="back-link" data-back="menu" type="button">Back to main menu</button>
+      <div class="expedition-header">
         <div>
-          <p class="eyebrow">Dustfall Outpost · Final Approach</p>
-          <h1 id="battleHeading">The Dust Warden</h1>
+          <p class="eyebrow" id="roundName">Community campaign</p>
+          <h1 id="expeditionHeading">Current Expedition</h1>
+          <p id="roundTime"></p>
         </div>
-        <p id="turnCounter">Turn 1</p>
+        <button class="secondary" id="expeditionMap" type="button">Star Map</button>
       </div>
-
-      <div class="battlefield" id="battlefield">
-        <article class="combatant player-combatant">
-          <div class="combatant-art">
-            <img id="battleSolarianArt" src="art/favicon.png" alt="">
-          </div>
-          <div class="combatant-info">
-            <p class="eyebrow">Your Explorer</p>
-            <h2 id="battleSolarianName">Solarian</h2>
-            <div class="health-row"><span>Hull</span><strong id="playerHealthText">60 / 60</strong></div>
-            <div class="health-track"><span id="playerHealthBar"></span></div>
-          </div>
-        </article>
-
-        <div class="versus" aria-hidden="true">VS</div>
-
-        <article class="combatant boss-combatant">
-          <div class="combatant-art boss-art" aria-hidden="true">
-            <span class="warden-ring"></span><span class="warden-eye"></span>
-          </div>
-          <div class="combatant-info">
-            <p class="eyebrow">Outpost Guardian</p>
-            <h2>Dust Warden</h2>
-            <div class="health-row"><span>Core</span><strong id="bossHealthText">72 / 72</strong></div>
-            <div class="health-track boss-health"><span id="bossHealthBar"></span></div>
-          </div>
-        </article>
-      </div>
-
-      <div class="battle-console">
-        <div class="battle-actions" id="battleActions">
-          <button class="primary" id="battleAttack" type="button"><strong>Pulse Strike</strong><small>Reliable damage</small></button>
-          <button class="secondary" id="battleGuard" type="button"><strong>Raise Shield</strong><small>Reduce the next hit</small></button>
-          <button class="secondary" id="battleRepair" type="button"><strong>Field Repair</strong><small id="repairHint">1 charge · restore hull</small></button>
-        </div>
-        <div class="battle-log-wrap">
-          <p class="eyebrow">Combat Feed</p>
-          <ol class="battle-log" id="battleLog" aria-live="polite"></ol>
-        </div>
-        <div class="battle-result" id="battleResult" hidden>
-          <p class="eyebrow" id="resultEyebrow">Encounter Complete</p>
-          <h2 id="resultTitle">Victory</h2>
-          <p id="resultMessage"></p>
-          <div>
-            <button class="primary" id="battleRetry" type="button">Fight Again</button>
-            <button class="secondary" id="changeExplorer" type="button">Change Explorer</button>
-          </div>
+      <p class="status" id="expeditionStatus" role="status"></p>
+      <button class="secondary" id="refreshExpedition" type="button" hidden>Retry</button>
+      <div id="expeditionContent" hidden>
+        <div class="expedition-grid">
+          <article class="expedition-panel campaign-panel">
+            <div class="campaign-heading">
+              <div>
+                <h2 id="phaseName">Current objective</h2>
+                <p id="communitySummary"></p>
+              </div>
+              <div id="campaignWarden" class="boss-art" aria-hidden="true" hidden>
+                <span class="warden-ring"></span><span class="warden-eye"></span>
+              </div>
+            </div>
+            <p id="phaseStatus"></p>
+            <div id="communityProgress"></div>
+            <div id="wardenProgress" hidden></div>
+            <ul id="workTracks" class="work-tracks"></ul>
+            <ol id="phaseSteps" class="phase-steps"></ol>
+          </article>
+          <article class="expedition-panel">
+            <h2>Your crew</h2>
+            <p id="personalSummary"></p>
+            <div class="expedition-actions">
+              <button class="primary" id="openHangar" type="button">Open Hangar</button>
+              <button class="secondary" id="resupplyCrew" type="button">Resupply Crew</button>
+            </div>
+            <ul id="deployedCrew" class="expedition-list"></ul>
+          </article>
+          <article class="expedition-panel">
+            <h2>Title contributions</h2>
+            <ul id="titleStandings" class="expedition-list"></ul>
+          </article>
+          <article class="expedition-panel">
+            <h2>Community activity</h2>
+            <ul id="expeditionActivity" class="expedition-list activity-list"></ul>
+          </article>
+          <article class="expedition-panel">
+            <h2>Top contributors</h2>
+            <ol id="expeditionLeaders" class="expedition-list contributor-list"></ol>
+          </article>
+          <article class="expedition-panel">
+            <h2>Round history</h2>
+            <p id="careerSummary"></p>
+            <div id="expeditionHistory"></div>
+          </article>
         </div>
       </div>
     </section>
@@ -170,23 +176,19 @@
         <h1 id="howToHeading">How to Play</h1>
         <div class="guide-grid">
           <article>
-            <span class="guide-icon" aria-hidden="true">01</span>
             <h2>Choose an Explorer</h2>
-            <p>Sign in, choose Embark on a Journey from the main menu, and select a Solarian from your wallet. Each card shows its Level and Luck.</p>
+            <p>Open the Hangar and deploy up to three Solarians from your linked wallet. Any title can do any assignment, and matching its specialty earns twice the progress.</p>
           </article>
           <article>
-            <span class="guide-icon" aria-hidden="true">02</span>
-            <h2>Plot a Course</h2>
-            <p>Travel to Dustfall Outpost and face its guardian in a compact turn-based battle. Attack, guard, or spend your single repair charge.</p>
+            <h2>Work While Away</h2>
+            <p>Your crew works for up to 72 hours and credits the community automatically. Resupply to start a fresh shift, or move your crew to whichever assignment is lagging.</p>
           </article>
           <article>
-            <span class="guide-icon" aria-hidden="true">03</span>
-            <h2>Prepare for Departure</h2>
-            <p>Bring the Dust Warden's core to zero before your hull fails. Your selected Solarian is remembered on this device.</p>
+            <h2>Finish the Round Together</h2>
+            <p>Reach the Supplies, Survey, and Operations targets to unlock each stage. A new stage can open each week. After four weeks, the outcome, contributions, and badges go into round history.</p>
           </article>
         </div>
-        <aside class="tip"><strong>Navigator's tip</strong> Start at the Dustfall Outpost. It is the safest place to learn the ropes.</aside>
-        <button class="primary" id="howToEmbark" type="button">Embark on a Journey</button>
+        <button class="primary" id="howToEmbark" type="button">View Current Expedition</button>
       </div>
     </section>
 
@@ -230,9 +232,9 @@
           <dl class="destination-stats">
             <div><dt>Danger</dt><dd id="destinationDanger">Low</dd></div>
             <div><dt>Distance</dt><dd id="destinationDistance">1.2 AU</dd></div>
-            <div><dt>Reward</dt><dd id="destinationReward">Supply Cache</dd></div>
+            <div><dt>Objective</dt><dd id="destinationObjective">Survey Dustfall</dd></div>
           </dl>
-          <button class="primary" id="launch" type="button" disabled>Expeditions Coming Soon</button>
+          <button class="primary" data-back="expedition" type="button">View Expedition</button>
           <p class="status" id="mapStatus" role="status"></p>
         </aside>
       </div>

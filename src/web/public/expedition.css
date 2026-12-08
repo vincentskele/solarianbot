@@ -1,0 +1,57 @@
+.expedition-screen { text-align: left; }
+.expedition-header, .campaign-heading, .expedition-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem;
+}
+.expedition-header { flex-wrap: wrap; margin-bottom: 1.25rem; }
+.expedition-header p:last-child, .campaign-heading p { color: var(--steel); margin: .3rem 0; }
+.expedition-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.expedition-panel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: clamp(1rem, 3vw, 1.65rem);
+  overflow-wrap: anywhere;
+}
+.expedition-panel h2 { margin: 0 0 .55rem; }
+.campaign-panel { border-top: 2px solid var(--orange); }
+.campaign-panel progress {
+  display: block;
+  width: 100%;
+  height: .65rem;
+  margin-top: .3rem;
+  accent-color: var(--cyan);
+}
+#communityProgress progress { height: .95rem; accent-color: var(--orange); }
+#wardenProgress { margin-top: .8rem; }
+#wardenProgress progress { accent-color: #f57761; }
+#campaignWarden { width: 68px; height: 68px; flex: none; display: grid; place-items: center; }
+#campaignWarden.warden-disabled { filter: grayscale(1); opacity: .5; }
+.work-tracks, .phase-steps, .expedition-list { padding: 0; margin: 1rem 0 0; list-style: none; }
+.work-tracks li, .phase-steps li { margin-top: .65rem; }
+.phase-steps li { border-left: 2px solid var(--line); padding-left: .65rem; }
+.phase-steps .phase-current { color: var(--gold); border-color: var(--orange); }
+.phase-steps .phase-done { color: var(--cyan); border-color: var(--cyan); }
+.expedition-list li, #expeditionHistory details { padding: .55rem 0; border-top: 1px solid var(--line); }
+.expedition-row > :last-child { flex-shrink: 0; }
+.expedition-list small, .phase-steps small, .expedition-list time { display: block; color: var(--steel); }
+.expedition-list time { font-size: .8rem; }
+.activity-list { max-height: 19rem; overflow-y: auto; }
+.expedition-actions { display: flex; flex-wrap: wrap; gap: .7rem; }
+.muted { color: var(--steel); }
+#expeditionHistory summary { cursor: pointer; color: var(--gold); }
+#expeditionHistory p { margin: .45rem 0; }
+.victory-badge { color: var(--cyan); }
+.assignment { display: grid; gap: .55rem; justify-items: center; margin: 1rem auto 0; }
+.assignment select { max-width: 100%; padding: .55rem; font: inherit; color: var(--gold); background: var(--deep); border: 1px solid var(--line); }
+.assignment p { margin: 0 0 .4rem; }
+@media (max-width: 740px) {
+  .expedition-grid { grid-template-columns: minmax(0, 1fr); }
+}
