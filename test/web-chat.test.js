@@ -64,6 +64,21 @@ test('game chat requires login and forwards only room chat using the server-held
     assert.equal(response.status, 400);
     response = await call('/api/account/chat/direct', { headers: { Cookie: cookie } });
     assert.equal(response.status, 404);
+    const dmPath = '/api/account/direct/123456789012346';
+    response = await call(dmPath);
+    assert.equal(response.status, 401);
+    response = await call(dmPath, { headers: { Cookie: cookie } });
+    assert.equal(response.status, 200);
+    assert.ok(requests.at(-1).url.endsWith('/api/chat/direct/123456789012346'));
+    assert.equal(requests.at(-1).options.headers.Authorization, 'Bearer private-volt-token');
+    response = await call(dmPath, {
+      method: 'POST', headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'Private transmission', sender: 'Spoofed' }),
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(JSON.parse(requests.at(-1).options.body), { message: 'Private transmission' });
+    response = await call(dmPath, { method: 'DELETE', headers: { Cookie: cookie } });
+    assert.equal(response.status, 405);
     const settingsRequest = {
       method: 'PUT', headers: { Cookie: cookie, 'Content-Type': 'application/json' },
       body: JSON.stringify({ defaultRoom: 12, hiddenRooms: [0] }),

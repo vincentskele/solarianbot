@@ -38,6 +38,11 @@ test('idle work is credited once, capped per shift, and survives restart and rea
   assert.equal(board.needs, 'supplies');
   assert.equal(board.leaders[0].you, true);
   assert.equal(Object.keys(board.roles).length, 9);
+  assert.deepEqual(board.titleStandings.find(({ title }) => title === 'Drone').deployed, [{
+    solarian: 'drone', track: 'operations', active: false, explorer: 'Crewmate',
+    recipientId: teammate.id, you: false,
+  }]);
+  assert.equal(board.titleStandings.find(({ title }) => title === 'Pilot').deployed[0].recipientId, null);
 
   const restarted = open();
   assert.deepEqual((await restarted.transact(pilot)).board, board);
@@ -48,6 +53,7 @@ test('idle work is credited once, capped per shift, and survives restart and rea
   assert.deepEqual(after.you.tracks, { survey: 144, supplies: 2 });
   assert.equal(after.round.totals.operations, 72);
   assert.equal(after.crew.length, 0);
+  assert.deepEqual(after.titleStandings.find(({ title }) => title === 'Pilot').deployed, []);
 });
 
 test('weekly milestones archive victories, failed rounds reset, and stale actions cannot change a new round', async (t) => {

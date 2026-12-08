@@ -266,6 +266,20 @@
       </div>
     </section>
   </main>
+  <dialog id="expeditionDm" aria-labelledby="expeditionDmHeading">
+    <div class="comms-heading">
+      <h2 id="expeditionDmHeading">Direct message</h2>
+      <form method="dialog"><button class="secondary compact" type="submit">Close</button></form>
+    </div>
+    <p class="hint">This conversation is also available in Volt Chat.</p>
+    <ol id="expeditionDmMessages" class="comms-messages" aria-label="Recent direct messages" tabindex="0"></ol>
+    <p id="expeditionDmStatus" class="comms-status" role="status"></p>
+    <form id="expeditionDmForm" class="comms-form">
+      <label class="sr-only" for="expeditionDmInput">Direct message</label>
+      <input id="expeditionDmInput" maxlength="500" placeholder="Write a private message…" autocomplete="off" required>
+      <button class="primary" type="submit" disabled>Send</button>
+    </form>
+  </dialog>
   <button class="comms-toggle" id="commsToggle" type="button" aria-expanded="false" aria-controls="commsPanel" hidden>Comms <span>Volt Chat</span></button>
   <aside class="comms-panel" id="commsPanel" aria-labelledby="commsHeading" hidden>
     <div class="comms-heading">

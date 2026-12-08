@@ -450,6 +450,33 @@ site.post('/api/account/expedition', express.json({ limit: '4kb' }), async (req,
   }
 });
 
+site.all('/api/account/direct/:recipientId', express.json({ limit: '4kb' }), async (req, res) => {
+  if (!['GET', 'POST'].includes(req.method)) return res.sendStatus(405);
+  const token = chatToken(req);
+  if (!token) return res.status(401).json({ message: 'Sign in with Volt to use direct messages.' });
+  const { recipientId } = req.params;
+  if (!/^\d{15,25}$/.test(recipientId)) return res.status(400).json({ message: 'Choose a valid recipient.' });
+  const sending = req.method === 'POST';
+  if (sending && !req.is('application/json')) return res.sendStatus(415);
+  const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+  if (sending && (!message || message.length > 500)) {
+    return res.status(400).json({ message: 'Enter a message between 1 and 500 characters.' });
+  }
+  try {
+    const response = await fetch(new URL(`/api/chat/direct/${recipientId}`, voltApiUrl), {
+      method: req.method,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      ...(sending ? { body: JSON.stringify({ message }) } : {}),
+      redirect: 'error', signal: AbortSignal.timeout(10000),
+    });
+    const result = await response.json();
+    return res.status(response.status).json(response.status === 401
+      ? { message: 'Sign in with Volt to use direct messages.' } : result);
+  } catch {
+    return res.status(502).json({ message: 'Volt direct messages are unavailable. Try again shortly.' });
+  }
+});
+
 site.get('/api/solarians/:mint/image', (req, res) => {
   const imageKey = catalog.findImageKey(catalog.mintIndex.get(req.params.mint));
   if (!imageKey) return res.sendStatus(404);

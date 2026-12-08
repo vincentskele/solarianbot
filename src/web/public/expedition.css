@@ -43,6 +43,14 @@
 .expedition-row > :last-child { flex-shrink: 0; }
 .expedition-list small, .phase-steps small, .expedition-list time { display: block; color: var(--steel); }
 .expedition-list time { font-size: .8rem; }
+#titleStandings summary { cursor: pointer; list-style: none; }
+#titleStandings summary::-webkit-details-marker { display: none; }
+.title-label { display: flex; align-items: baseline; gap: .55rem; }
+.title-label::before { content: "▸"; color: var(--cyan); }
+details[open] .title-label::before { content: "▾"; }
+.title-deployments { list-style: none; margin: .6rem 0 0; padding: 0 0 0 1rem; }
+#expeditionDm { color: inherit; width: min(34rem, calc(100% - 1.5rem)); border: 1px solid var(--line); background: var(--deep); }
+#expeditionDm::backdrop { background: #050912bc; }
 .activity-list { max-height: 19rem; overflow-y: auto; }
 .expedition-actions { display: flex; flex-wrap: wrap; gap: .7rem; }
 .muted { color: var(--steel); }

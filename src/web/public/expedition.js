@@ -144,17 +144,60 @@ function renderHistory(history) {
   }));
 }
 
+function renderTitles(board) {
+  const list = element('titleStandings');
+  const existing = new Map([...list.children].map((row) => [row.dataset.title, row]));
+  const ordered = board.titleStandings.map(({ title, points: total, active, deployed }) => {
+    let row = existing.get(title);
+    if (!row) {
+      row = node('li');
+      row.dataset.title = title;
+      const details = node('details');
+      const summary = node('summary', null, 'expedition-row');
+      const label = node('span', null, 'title-label');
+      const description = node('span');
+      description.append(node('strong', title), node('small', board.roles[title].output));
+      label.append(description);
+      summary.append(label, node('span'));
+      details.append(summary, node('ul', null, 'title-deployments'));
+      row.append(details);
+    }
+    row.querySelector('summary').lastElementChild.textContent = `${points(total)} pts · ${active} active`;
+    const deployments = row.querySelector('.title-deployments');
+    const signature = JSON.stringify(deployed);
+    if (deployments.dataset.signature !== signature) {
+      deployments.dataset.signature = signature;
+      const entries = deployed.map(({ solarian, explorer, track, active, you, recipientId }) => {
+        const member = node('li', null, 'expedition-row');
+        const description = node('div');
+        description.append(node('strong', solarian),
+          node('small', `${explorer}${you ? ' (you)' : ''} · ${board.tracks[track]}${active ? '' : ' · Shift ended'}`));
+        member.append(description);
+        if (recipientId) {
+          const dm = node('button', 'DM', 'secondary compact');
+          dm.type = 'button';
+          dm.setAttribute('aria-label', `Direct message ${explorer}`);
+          dm.addEventListener('click', () => openExpeditionDm(recipientId, explorer));
+          member.append(dm);
+        }
+        return member;
+      });
+      deployments.replaceChildren(...(entries.length ? entries : [node('li', 'No Solarians deployed.', 'muted')]));
+    }
+    return row;
+  });
+  if (ordered.some((row, index) => list.children[index] !== row)) {
+    const focused = list.contains(document.activeElement) ? document.activeElement : null;
+    list.replaceChildren(...ordered);
+    focused?.focus({ preventScroll: true });
+  }
+}
+
 function renderBoard(board) {
   element('expeditionContent').hidden = false;
   renderCampaign(board);
   renderCrew(board);
-  setList('titleStandings', board.titleStandings.map(({ title, points: total, active }) => {
-    const row = node('li', null, 'expedition-row');
-    const description = node('span');
-    description.append(node('strong', title), node('small', board.roles[title].output));
-    row.append(description, node('span', `${points(total)} pts · ${active} active`));
-    return row;
-  }));
+  renderTitles(board);
   setList('expeditionLeaders', board.leaders.map(({ name, you, points: total }, index) => {
     const row = node('li', null, 'expedition-row');
     row.append(node('span', `#${index + 1} ${name}${you ? ' (you)' : ''}`), node('strong', `${points(total)} pts`));
@@ -313,3 +356,107 @@ element('select').addEventListener('click', () => changeCrew({
 setInterval(() => {
   if (!document.hidden && boardScreens.includes(document.body.dataset.screen)) loadExpedition();
 }, 15_000);
+
+const dmDialog = element('expeditionDm');
+const dmForm = element('expeditionDmForm');
+const dmMessages = element('expeditionDmMessages');
+const dmStatus = element('expeditionDmStatus');
+const dmSend = dmForm.querySelector('button');
+const dmInput = element('expeditionDmInput');
+let directThread;
+
+async function dmRequest(thread, message) {
+  const response = await fetch(`api/account/direct/${thread.id}`, {
+    method: message === undefined ? 'GET' : 'POST',
+    headers: { ...accountHeaders, 'Content-Type': 'application/json' },
+    ...(message === undefined ? {} : { body: JSON.stringify({ message }) }),
+    redirect: 'error',
+    signal: AbortSignal.any([thread.controller.signal, AbortSignal.timeout(12000)]),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.message || 'Volt direct messages are unavailable.');
+  return result;
+}
+
+async function refreshExpeditionDm(thread) {
+  if (thread.loading || thread.sending || document.hidden) return;
+  thread.loading = true;
+  try {
+    const rows = await dmRequest(thread);
+    if (thread !== directThread || thread.sending) return;
+    const signature = JSON.stringify(rows);
+    if (signature !== thread.signature) {
+      const scrollToEnd = !thread.signature || dmMessages.scrollHeight - dmMessages.scrollTop - dmMessages.clientHeight < 64;
+      dmMessages.replaceChildren(...rows.map((row) => {
+        const item = node('li');
+        item.append(node('strong', row.username), node('span', row.message));
+        return item;
+      }));
+      if (scrollToEnd) dmMessages.scrollTop = dmMessages.scrollHeight;
+      thread.signature = signature;
+    }
+    dmSend.disabled = false;
+    if (!thread.sendError) dmStatus.textContent = rows.length ? '' : 'No messages yet.';
+  } catch (error) {
+    if (thread === directThread) {
+      dmSend.disabled = true;
+      dmStatus.textContent = error.message;
+    }
+  } finally {
+    thread.loading = false;
+  }
+}
+
+function openExpeditionDm(id, explorer) {
+  if (!/^\d{15,25}$/.test(id) || dmDialog.open) return;
+  const thread = { id, controller: new AbortController() };
+  directThread = thread;
+  element('expeditionDmHeading').textContent = `DM · ${explorer}`;
+  dmMessages.replaceChildren();
+  dmForm.reset();
+  dmInput.readOnly = false;
+  dmStatus.textContent = 'Connecting to Volt…';
+  dmSend.disabled = true;
+  dmDialog.showModal();
+  refreshExpeditionDm(thread);
+  thread.timer = setInterval(() => refreshExpeditionDm(thread), 5000);
+}
+
+dmDialog.addEventListener('close', () => {
+  if (!directThread) return;
+  directThread.controller.abort();
+  clearInterval(directThread.timer);
+  directThread = undefined;
+  dmMessages.replaceChildren();
+  dmForm.reset();
+});
+dmForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const thread = directThread;
+  const message = dmInput.value.trim();
+  if (!thread || !message || dmSend.disabled) return;
+  thread.sending = true;
+  thread.sendError = false;
+  dmSend.disabled = true;
+  dmInput.readOnly = true;
+  dmStatus.textContent = 'Sending…';
+  try {
+    await dmRequest(thread, message);
+    if (thread === directThread) {
+      dmForm.reset();
+      dmStatus.textContent = '';
+    }
+  } catch (error) {
+    if (thread === directThread) {
+      dmStatus.textContent = error.message;
+      thread.sendError = true;
+    }
+  } finally {
+    thread.sending = false;
+    if (thread === directThread) {
+      dmSend.disabled = false;
+      dmInput.readOnly = false;
+      refreshExpeditionDm(thread);
+    }
+  }
+});

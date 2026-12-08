@@ -125,6 +125,12 @@ function board(state, playerId, now) {
     activeCount: active.length, activePlayers: new Set(active.map(({ playerId }) => playerId)).size,
     titleStandings: Object.keys(ROLES).map((title) => ({
       title, points: score(titleTotals[title]), active: active.filter((member) => member.title === title).length,
+      deployed: crew.filter((member) => member.title === title).map((member) => ({
+        solarian: member.name, track: member.track, active: member.expiresAt > now,
+        explorer: round.players[member.playerId].name,
+        recipientId: member.playerId === playerId ? null : member.playerId,
+        you: member.playerId === playerId,
+      })),
     })).sort((a, b) => b.points - a.points || b.active - a.active),
     leaders: ranked.slice(0, 10).map(([id, player]) => ({
       name: player.name, points: score(player.total), you: id === playerId,
