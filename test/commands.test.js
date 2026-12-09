@@ -14,6 +14,7 @@ test('the command sheet names register and route to the correct handlers', () =>
         'solariansof', 'wallet', 'leaderboardholders', 'leaderboardattributes', 'leaderboard', 'prime',
         'floor', 'missingtitles', 'squad', 'cheapest', 'administrator', 'commander', 'drone', 'guard',
         'monitor', 'pilot', 'prospector', 'spy', 'squadleader', 'ping', 'randomattribute',
+        'commands',
     ];
     for (const name of required) assert.equal(commands.get(name).data.toJSON().name, name);
     const phrases = [
@@ -32,6 +33,20 @@ test('the command sheet names register and route to the correct handlers', () =>
         assert.equal(resolved.command, commands.get(name), phrase);
         assert.deepEqual(resolved.args, args);
     }
+});
+
+test('/commands lists every registered command with its description', async () => {
+    const commands = loadCommands();
+    assert.equal(resolvePrefix(commands, 'commands').command, commands.get('commands'));
+    let payload;
+    await commands.get('commands').execute({ reply: value => { payload = value; } });
+    const embed = payload.embeds[0].toJSON();
+    const listed = [...embed.description.matchAll(/\*\*\/(\w+)\*\* — (.+)/g)];
+    assert.deepEqual(listed.map(match => match[1]).sort(), [...commands.keys()].sort());
+    for (const [, name, description] of listed) {
+        assert.equal(description, commands.get(name).data.description);
+    }
+    assert.ok(embed.description.length <= 4096);
 });
 
 test('/squad uses the title checklist and missing-title floor listings', () => {

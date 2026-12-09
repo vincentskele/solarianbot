@@ -21,7 +21,8 @@ SolarianBot is a Discord bot for RoboDAO and the Solarians NFT collection. Use s
   for each missing title. `/topsales` ranks completed sales
   in Magic Eden's available activity feed by SOL price.
 - `/attributes` lists traits, `/randomattribute` shows a random attribute, and
-  `/ping` confirms the bot is online.
+  `/ping` confirms the bot is online. `/commands` (or `!commands`) lists every
+  available command with a short description.
 
 Collection grids and graphic cards use local robot GIFs and FFmpeg. Install
 `ffmpeg` with the `drawtext` filter and a system font on the bot host. Graphic
