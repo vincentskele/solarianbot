@@ -1,6 +1,6 @@
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 
-async function paginate(context, pages, buildPage) {
+async function paginate(context, pages, buildPage, { time = 300000 } = {}) {
     let current = 0;
     let busy = false;
     let expired = false;
@@ -18,7 +18,7 @@ async function paginate(context, pages, buildPage) {
     const collector = message.createMessageComponentCollector({
         filter: button => button.user.id === (context.user || context.author).id &&
             ['next', 'previous'].includes(button.customId),
-        time: 300000,
+        time,
     });
     collector.on('collect', async button => {
         try {

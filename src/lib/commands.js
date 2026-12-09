@@ -24,6 +24,11 @@ function resolvePrefix(commands, input) {
     const text = input.trim();
     const [name, ...args] = text.split(/\s+/);
     const key = name.toLowerCase();
+    if (args.length) {
+        for (const command of commands.values()) {
+            if (command.aliases?.includes(text.toLowerCase())) return { command, args: [] };
+        }
+    }
     const direct = commands.get(key);
     if (direct) return { command: direct, args };
 

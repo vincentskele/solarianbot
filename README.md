@@ -11,11 +11,14 @@ SolarianBot is a Discord bot for RoboDAO and the Solarians NFT collection. Use s
 - Post a PNG of your Volt profile holdings with `/solarians` or pick a member
   with `/solariansof`. If the default local Volt API is offline, the bot uses
   the local Robo Check holdings snapshot. Browse animated GIF grids with
-  `/mysolarians` (optionally filtered by attribute). Use `/countsolarians` for counts.
+  `/mysolarians` (optionally filtered by attribute). Browse one animated GIF at a
+  time with `/wallet`, optionally passing a wallet address. Use `/countsolarians`
+  for counts.
 - `/leaderboardholders`, `/leaderboardattributes`, `/leaderboard`, and `/prime`
   rank Discord accounts in the Robo Check holdings snapshot.
-- `/floor` and `/cheapest` list up to ten active offers. `/missingtitles` shows the
-  cheapest listing for each missing title, and `/topsales` ranks completed sales
+- `/floor` and `/cheapest` list up to ten active offers. `/squad` (also
+  `/missingtitles`) checks off your nine titles and shows the cheapest listing
+  for each missing title. `/topsales` ranks completed sales
   in Magic Eden's available activity feed by SOL price.
 - `/attributes` lists traits, `/randomattribute` shows a random attribute, and
   `/ping` confirms the bot is online.

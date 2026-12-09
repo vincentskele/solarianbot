@@ -11,8 +11,8 @@ test('the command sheet names register and route to the correct handlers', () =>
     const required = [
         'solarians', 'mintinfo', 'mintdate', 'topsales', 'solarian', 'randomsolarian', 'rank',
         'attributes', 'titles', 'solariaprime', 'mysolarians', 'countsolarians', 'solariangif',
-        'solariansof', 'leaderboardholders', 'leaderboardattributes', 'leaderboard', 'prime',
-        'floor', 'missingtitles', 'cheapest', 'administrator', 'commander', 'drone', 'guard',
+        'solariansof', 'wallet', 'leaderboardholders', 'leaderboardattributes', 'leaderboard', 'prime',
+        'floor', 'missingtitles', 'squad', 'cheapest', 'administrator', 'commander', 'drone', 'guard',
         'monitor', 'pilot', 'prospector', 'spy', 'squadleader', 'ping', 'randomattribute',
     ];
     for (const name of required) assert.equal(commands.get(name).data.toJSON().name, name);
@@ -24,12 +24,19 @@ test('the command sheet names register and route to the correct handlers', () =>
         ['my-titles', 'missingtitles', []],
         ['leaderboard(Scene: crates 7)', 'leaderboard', ['Scene: crates 7']],
         ['mysolarians Squad Leader', 'mysolarians', ['Squad', 'Leader']],
+        ['wallet', 'wallet', []],
+        ['squad', 'squad', []],
     ];
     for (const [phrase, name, args] of phrases) {
         const resolved = resolvePrefix(commands, phrase);
         assert.equal(resolved.command, commands.get(name), phrase);
         assert.deepEqual(resolved.args, args);
     }
+});
+
+test('/squad uses the title checklist and missing-title floor listings', () => {
+    const commands = loadCommands();
+    assert.equal(commands.get('squad').execute, commands.get('missingtitles').execute);
 });
 
 test('/solarians loads the requesting account from Volt and reports an empty profile', async t => {

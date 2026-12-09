@@ -87,7 +87,7 @@ module.exports = [
         execute: context => showCollection(context, { target: context.user || context.author, profile: true }),
     },
     {
-        aliases: ['wallet', 'my-solarian'],
+        aliases: ['my-solarian'],
         prefixPattern: /^mysolarians\((.+)\)$/i,
         data: new SlashCommandBuilder().setName('mysolarians').setDescription('Shows your Solarians in an animated GIF grid')
             .addStringOption(option => option.setName('attribute').setDescription('Optional title or trait').setAutocomplete(true))
